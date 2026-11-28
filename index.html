@@ -1,771 +1,1406 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>EQ by Skye</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>PULSE Music Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #0a0a0a;
-            color: #ffffff;
-            font-family: 'Inter', sans-serif;
-            touch-action: none; /* Prevent pull-to-refresh on mobile */
-        }
-        
-        #canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 0;
-        }
-
-        #ui-layer {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 2rem;
-            box-sizing: border-box;
-        }
-
-        .interactive {
-            pointer-events: auto;
-        }
-
-        .glass-panel {
-            background: rgba(20, 20, 20, 0.6);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-        }
-
-        .modal-overlay {
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-            z-index: 50;
-        }
-
-        .modal-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-content {
-            transform: translateY(20px) scale(0.95);
-            transition: transform 0.3s ease;
-        }
-
-        .modal-overlay.active .modal-content {
-            transform: translateY(0) scale(1);
-        }
-
-        select {
-            appearance: none;
-            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-            background-repeat: no-repeat;
-            background-position: right 1rem top 50%;
-            background-size: 0.65rem auto;
-        }
-
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #1a1a1a; }
-        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #555; }
-        
-        .title-glow { text-shadow: 0 0 20px rgba(255, 255, 255, 0.2); }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
     </style>
-</head>
-<body>
+    <style>
+      :root{
+        color-scheme: dark;
+        --accent:#ff4d5e; --accent-ink:#fff;
+        --ink:#f2f4f6; --ink-dim:rgba(235,240,245,.62); --ink-faint:rgba(235,240,245,.38);
+        --glass:rgba(18,22,28,.42); --glass-strong:rgba(16,20,26,.62);
+        --glass-edge:rgba(255,255,255,.09); --glass-hi:rgba(255,255,255,.06);
+        --field:rgba(255,255,255,.06); --field-edge:rgba(255,255,255,.08);
+        --shadow:0 8px 28px rgba(0,0,0,.32); --radius:16px;
+      }
+      @media (prefers-color-scheme: light){
+        :root{ --ink:#12161c; --ink-dim:rgba(18,22,28,.62); --ink-faint:rgba(18,22,28,.4);
+          --glass:rgba(248,250,252,.52); --glass-strong:rgba(248,250,252,.72);
+          --glass-edge:rgba(18,22,28,.08); --glass-hi:rgba(255,255,255,.5);
+          --field:rgba(18,22,28,.05); --field-edge:rgba(18,22,28,.08); --shadow:0 8px 28px rgba(20,30,45,.14); }
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{margin:0;font-family:"Sora",system-ui,-apple-system,sans-serif;color:var(--ink);background:#05070a;overflow:hidden;-webkit-font-smoothing:antialiased}
+      #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+      #stageGlow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 110%,rgba(0,0,0,.45),transparent 55%)}
+      .glass{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid var(--glass-edge);border-radius:var(--radius);box-shadow:var(--shadow)}
+      button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+      /* bottom mini bar â the ONLY chrome visible by default */
+      #bottomBar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(680px,calc(100vw - 20px));padding:7px 8px 8px}
+      #seekThin{height:3px;border-radius:99px;background:var(--field);overflow:hidden;margin:0 6px 7px}
+      #seekThinFill{height:100%;width:0%;background:var(--accent);border-radius:99px}
+      .barrow{display:flex;align-items:center;gap:8px}
+      .iconbtn{border:1px solid var(--field-edge);background:var(--field);color:var(--ink);border-radius:50%;width:36px;height:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+      .iconbtn svg{width:15px;height:15px}
+      .iconbtn.main{width:40px;height:40px;min-height:40px;background:var(--accent);border-color:transparent;color:#fff}
+      .iconbtn.main svg{width:17px;height:17px}
+      .iconbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+      .iconbtn:active{transform:scale(.94)}
+      #trackMeta{flex:1;min-width:0}
+      #trackName{font:600 13px "Sora",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #trackSub{font:500 10px "IBM Plex Mono",monospace;color:var(--ink-dim);letter-spacing:.04em;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+      #levelDot{width:7px;height:7px;border-radius:50%;background:var(--ink-faint);flex:none}
+      #levelDot.live{background:var(--accent)}
+      /* single sheet / panel */
+      #panel{position:fixed;z-index:35;left:50%;transform:translate(-50%,0);bottom:74px;width:min(680px,calc(100vw - 20px));max-height:70dvh;display:flex;flex-direction:column;padding:0;overflow:hidden;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .25s}
+      #panel.hidden{display:none}
+      @media(min-width:760px){
+        #panel{left:auto;right:12px;transform:none;bottom:auto;top:12px;width:320px;max-height:calc(100dvh - 86px);height:calc(100dvh - 86px)}
+        
+        #bottomBar{left:12px;transform:none;width:min(560px,calc(100vw - 344px))}
+      }
+      .sheet-head{padding:10px 12px 8px;border-bottom:1px solid var(--glass-edge);flex:none}
+      .sheet-top{display:flex;align-items:center;gap:8px}
+      .seg{display:flex;background:var(--field);border:1px solid var(--field-edge);border-radius:999px;padding:2px;gap:2px;flex:1}
+      .seg button{border:0;background:transparent;color:var(--ink-dim);font:600 12px "Sora",sans-serif;padding:6px 8px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;flex:1}
+      .seg button svg{width:13px;height:13px}
+      .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+      #levelWrap{display:flex;align-items:center;gap:6px;margin-top:8px}
+      #levelMeter{flex:1;height:4px;border-radius:99px;background:var(--field);overflow:hidden}
+      #levelFill{height:100%;width:0%;background:var(--accent)}
+      #srcLabel{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--ink-dim);text-transform:uppercase;white-space:nowrap}
+      #tabs{display:flex;gap:4px;margin-top:10px}
+      .tabbtn{flex:1;border:1px solid transparent;background:transparent;color:var(--ink-dim);font:600 11.5px "Sora",sans-serif;padding:7px 4px;border-radius:999px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+      .tabbtn svg{width:14px;height:14px}
+      .tabbtn[aria-pressed="true"]{color:var(--ink);background:var(--field);border-color:var(--field-edge)}
+      .sheet-body{overflow-y:auto;padding:12px;scrollbar-width:thin;min-height:0}
+      .pane{display:none}.pane.active{display:block}
+      #panel h2{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px;color:var(--ink-dim)}
+      /* compact viz picker */
+      .vizgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+      @media(max-width:380px){.vizgrid{grid-template-columns:repeat(2,1fr)}}
+      .vizcard{border:1px solid var(--field-edge);background:var(--field);border-radius:10px;padding:8px 6px 7px;cursor:pointer;text-align:center;color:var(--ink);font:600 11px/1.2 "Sora",sans-serif;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:52px;justify-content:center}
+      .vizcard svg{width:28px;height:16px;color:var(--ink-dim)}
+      .vizcard small{display:none}
+      .vizcard[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
+      .vizcard[aria-pressed="true"] svg{color:var(--accent)}
+      .row{display:flex;align-items:center;gap:8px}.row+.row,.ctl+.ctl{margin-top:12px}
+      .ctl label,.lbl{display:block;font:600 11px "Sora",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px}
+      .ctl .val{float:right;font:600 11px "IBM Plex Mono",monospace;color:var(--ink);text-transform:none;letter-spacing:0}
+      input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer}
+      input[type="range"]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,var(--accent) var(--fill,50%),var(--field) var(--fill,50%))}
+      input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid var(--accent);margin-top:-5.5px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+      input[type="range"]::-moz-range-track{height:4px;border-radius:99px;background:var(--field)}
+      input[type="range"]::-moz-range-progress{height:4px;border-radius:99px;background:var(--accent)}
+      input[type="range"]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+      select,textarea,input[type="text"]{width:100%;background:var(--field);border:1px solid var(--field-edge);color:var(--ink);border-radius:9px;padding:7px 9px;font:500 12.5px "Sora",sans-serif}
+      textarea{font:400 11px/1.5 "IBM Plex Mono",monospace;resize:vertical;min-height:100px}
+      select option{color:#10151b}
+      .switch{border:1px solid var(--field-edge);background:var(--field);width:42px;height:24px;border-radius:999px;position:relative;cursor:pointer;flex:none;padding:0;min-height:24px}
+      .switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink-dim);transition:all .2s}
+      .switch[aria-pressed="true"]{background:var(--accent);border-color:transparent}
+      .switch[aria-pressed="true"]::after{left:20px;background:#fff}
+      .switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+      .switchrow span{font:600 12.5px "Sora",sans-serif}
+      .switchrow small{display:block;font:400 11px "Sora",sans-serif;color:var(--ink-faint);margin-top:1px}
+      .swatches{display:flex;gap:6px;flex-wrap:wrap}
+      .swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;min-height:28px}
+      .swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+      input[type="color"]{width:42px;height:32px;border:1px solid var(--field-edge);border-radius:8px;background:var(--field);padding:3px;cursor:pointer}
+      .btn{border:1px solid var(--field-edge);background:var(--field);color:var(--ink);border-radius:9px;font:600 12.5px "Sora",sans-serif;padding:7px 12px;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+      .btn.primary{background:var(--accent);border-color:transparent;color:#fff}
+      .btn:active{transform:scale(.97)}
+      .btnrow{display:flex;gap:6px;flex-wrap:wrap}
+      .hint{font:400 11.5px/1.5 "Sora",sans-serif;color:var(--ink-faint)}
+      .hint code,.api code{font-family:"IBM Plex Mono",monospace;color:var(--ink-dim);font-size:10.5px}
+      .api{background:var(--field);border:1px solid var(--field-edge);border-radius:9px;padding:9px 10px;font:400 10.5px/1.6 "IBM Plex Mono",monospace;color:var(--ink-dim);white-space:pre-wrap;word-break:break-word}
+      .status{font:600 11px "IBM Plex Mono",monospace;color:var(--accent);min-height:15px}
+      .scriptitem{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--field-edge);border-radius:8px;padding:6px 9px;font:500 11.5px "IBM Plex Mono",monospace}
+      .scriptitem+.scriptitem{margin-top:5px}
+      .eqwrap{display:flex;gap:4px;justify-content:space-between;padding:4px 2px 0}
+      .eqband{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+      .eqband input[type="range"]{writing-mode:vertical-lr;direction:rtl;width:24px;height:110px}
+      .eqband .fq{font:600 10px "IBM Plex Mono",monospace;color:var(--ink-dim)}
+      .eqband .db{font:600 10px "IBM Plex Mono",monospace;color:var(--ink)}
+      /* player expand â separate, max 45dvh, never stacks with sheet */
+      #dock{position:fixed;z-index:36;left:50%;transform:translate(-50%,0);bottom:74px;width:min(680px,calc(100vw - 20px));max-height:45dvh;display:flex;flex-direction:column;padding:10px 12px 12px;transition:transform .3s,opacity .25s;overflow:hidden}
+      #dock.hidden{display:none}
+      @media(min-width:760px){#dock{left:12px;transform:none;width:min(560px,calc(100vw - 24px))}}
+      #seekRow{display:flex;align-items:center;gap:8px}
+      #seekRow .t{font:600 11px "IBM Plex Mono",monospace;color:var(--ink-dim);min-width:34px;text-align:center}
+      #volRow{display:flex;align-items:center;gap:8px;margin-top:6px}
+      #volRow svg{width:15px;height:15px;color:var(--ink-dim);flex:none}
+      #playlist{margin-top:8px;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:4px;min-height:0}
+      .track{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent;background:transparent;color:var(--ink);text-align:left;width:100%;font:inherit;min-height:38px}
+      .track:hover{background:var(--field)}
+      .track.playing{background:color-mix(in srgb,var(--accent) 11%,transparent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+      .track .n{flex:1;min-width:0;font:600 12px "Sora",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .track .d{font:500 11px "IBM Plex Mono",monospace;color:var(--ink-dim)}
+      .track .rm{border:0;background:transparent;color:var(--ink-faint);cursor:pointer;width:28px;height:28px;min-height:28px;border-radius:7px;font-size:15px;flex:none}
+      .track .eq3{display:none;gap:2px;align-items:flex-end;height:11px}
+      .track.playing .eq3{display:flex}
+      .track .eq3 i{width:3px;background:var(--accent);border-radius:2px;animation:eqb .7s ease-in-out infinite alternate}
+      .track .eq3 i:nth-child(2){animation-delay:.18s}.track .eq3 i:nth-child(3){animation-delay:.36s}
+      @keyframes eqb{from{height:4px}to{height:11px}}
+      .empty{font:400 12px "Sora",sans-serif;color:var(--ink-faint);padding:10px 4px;text-align:center;line-height:1.55}
+      #dropVeil{position:fixed;inset:12px;z-index:60;border:2px dashed var(--accent);border-radius:20px;background:color-mix(in srgb,var(--accent) 10%,rgba(0,0,0,.5));display:none;align-items:center;justify-content:center;font:700 18px "Sora",sans-serif;color:#fff;backdrop-filter:blur(4px);pointer-events:none;text-align:center;padding:20px}
+      #dropVeil.on{display:flex}
+      #toast{position:fixed;z-index:70;left:50%;bottom:84px;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:var(--glass-strong);backdrop-filter:blur(14px);border:1px solid var(--glass-edge);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 12px "Sora",sans-serif;transition:all .28s;max-width:calc(100vw - 32px);text-align:center}
+      #toast.on{opacity:1;transform:translate(-50%,0)}
+      #modeTag{position:fixed;z-index:5;left:12px;top:max(10px,env(safe-area-inset-top));pointer-events:none;font:600 10px "IBM Plex Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.42);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+      @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+</style>
+  </head>
+  <body>
 
-    <canvas id="canvas"></canvas>
+    <canvas id="stage"></canvas>
+    <div id="stageGlow"></div>
+    <div id="modeTag">Spectrum Bars</div>
 
-    <!-- Scripts Modal -->
-    <div id="scripts-modal" class="modal-overlay fixed inset-0 flex items-center justify-center p-4">
-        <div class="modal-content glass-panel p-6 w-full max-w-md interactive flex flex-col gap-4">
-            <div class="flex justify-between items-center mb-2">
-                <h2 class="text-xl font-semibold">Plugin Scripts</h2>
-                <button id="close-modal-btn" class="text-gray-400 hover:text-white transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-            </div>
-            
-            <p class="text-sm text-gray-400">Load interactive scripts that react to touch and the microphone. Try interacting with the canvas once loaded!</p>
-
-            <div class="flex flex-col gap-2 mt-2">
-                <button onclick="loadBuiltInScript(1)" class="w-full text-left px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors flex justify-between items-center">
-                    <span>1. Neon Ripples</span>
-                    <span class="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-1 rounded">Interactive</span>
-                </button>
-                <button onclick="loadBuiltInScript(2)" class="w-full text-left px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors flex justify-between items-center">
-                    <span>2. Freq Swarm</span>
-                    <span class="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-1 rounded">Interactive</span>
-                </button>
-                <button onclick="loadBuiltInScript(3)" class="w-full text-left px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors flex justify-between items-center">
-                    <span>3. Audio Strings</span>
-                    <span class="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-1 rounded">Interactive</span>
-                </button>
-            </div>
-
-            <div class="relative flex py-2 items-center">
-                <div class="flex-grow border-t border-white/10"></div>
-                <span class="flex-shrink-0 mx-4 text-white/30 text-xs uppercase tracking-widest">or</span>
-                <div class="flex-grow border-t border-white/10"></div>
-            </div>
-
-            <label class="w-full cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 px-4 rounded-lg transition-colors text-center shadow-lg shadow-indigo-500/20">
-                Upload Custom Script (.js)
-                <input type="file" id="custom-script-upload" accept=".js" class="hidden">
-            </label>
+    <aside id="panel" class="glass hidden" aria-label="Control panel">
+      <div class="sheet-head">
+        <div class="sheet-top">
+          <div class="seg" role="group" aria-label="Audio source">
+            <button id="srcMic" aria-pressed="false" title="Use microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Mic</button>
+            <button id="srcFile" aria-pressed="false" title="Play uploaded MP3 files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>Files</button>
+            <button id="srcDemo" aria-pressed="true" title="Built-in demo beat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Demo</button>
+          </div>
+          <button class="iconbtn" id="panelHide" aria-label="Close panel" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
+        <div id="levelWrap" aria-hidden="true"><div id="levelMeter"><div id="levelFill"></div></div><div id="srcLabel">Demo beat</div></div>
+        <nav id="tabs" aria-label="Panels">
+          <button class="tabbtn" data-pane="viz" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14v3M9 9v8M14 5v12M19 11v6"/></svg>Visual</button>
+          <button class="tabbtn" data-pane="eq" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="13" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="18" cy="16" r="2"/><path d="M6 5v14M12 5v14M18 5v14"/></svg>EQ</button>
+          <button class="tabbtn" data-pane="settings" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Tune</button>
+          <button class="tabbtn" data-pane="scripts" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>Scripts</button>
+        </nav>
+      </div>
+      <div class="sheet-body">
+      <section class="pane active" id="pane-viz">
+        <h2><span class="dot"></span>Visualizers</h2>
+        <div class="vizgrid" id="vizGrid"></div>
+        <p class="hint" style="margin-top:10px">Tap or drag the canvas â every mode reacts to touch.</p>
+      </section>
+      <section class="pane" id="pane-eq">
+        <h2><span class="dot"></span>Equalizer</h2>
+        <div class="switchrow">
+          <span>EQ enabled<small>5-band Â· applies to mic, files &amp; demo</small></span>
+          <button class="switch" id="eqOn" aria-pressed="true" aria-label="Toggle equalizer"></button>
+        </div>
+        <div class="ctl" style="margin-top:10px">
+          <label for="eqPreset">Preset</label>
+          <select id="eqPreset">
+            <option value="flat">Flat</option>
+            <option value="bass">Bass Boost</option>
+            <option value="treble">Treble Boost</option>
+            <option value="vocal">Vocal</option>
+            <option value="dance">Dance</option>
+            <option value="rock">Rock</option>
+            <option value="lofi">Lo-Fi</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="eqwrap" id="eqWrap"></div>
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn" id="eqReset">Reset bands</button>
+        </div>
+      </section>
+      <section class="pane" id="pane-settings">
+        <h2><span class="dot"></span>Settings</h2>
+        <div class="ctl">
+          <label for="setSens">Sensitivity <span class="val" id="sensVal">1.4Ã</span></label>
+          <input type="range" id="setSens" min="0.2" max="3.5" step="0.05" value="1.4" />
+        </div>
+        <div class="ctl">
+          <label for="setSmooth">Smoothing <span class="val" id="smoothVal">0.80</span></label>
+          <input type="range" id="setSmooth" min="0" max="0.95" step="0.01" value="0.8" />
+        </div>
+        <div class="ctl">
+          <label for="setTrail">Motion trails <span class="val" id="trailVal">55%</span></label>
+          <input type="range" id="setTrail" min="0" max="0.92" step="0.01" value="0.55" />
+        </div>
+        <div class="ctl">
+          <label for="setFft">Resolution (FFT size)</label>
+          <select id="setFft">
+            <option value="512">512 â light</option>
+            <option value="1024">1024</option>
+            <option value="2048" selected>2048 â detailed</option>
+            <option value="4096">4096 â ultra</option>
+          </select>
+        </div>
+        <div class="ctl">
+          <label>Accent color</label>
+          <div class="row">
+            <div class="swatches" id="accentSwatches"></div>
+            <input type="color" id="accentCustom" value="#ff4d5e" title="Custom accent color" />
+          </div>
+        </div>
+        <div class="ctl">
+          <label for="waterColor">Water Chamber color</label>
+          <div class="row">
+            <input type="color" id="waterColor" value="#1e9be0" />
+            <div class="swatches" id="waterSwatches"></div>
+          </div>
+        </div>
+        <div class="switchrow">
+          <span>Beat flash<small>Stage pulses on detected beats</small></span>
+          <button class="switch" id="setBeatFlash" aria-pressed="true" aria-label="Toggle beat flash"></button>
+        </div>
+        <div class="switchrow">
+          <span>Mic monitor<small>Hear the microphone through speakers (feedback risk)</small></span>
+          <button class="switch" id="setMonitor" aria-pressed="false" aria-label="Toggle microphone monitor"></button>
+        </div>
+        <div class="switchrow">
+          <span>Touch reactivity<small>Pointer splashes &amp; particle scatters</small></span>
+          <button class="switch" id="setTouch" aria-pressed="true" aria-label="Toggle touch reactivity"></button>
+        </div>
+      </section>
+      <section class="pane" id="pane-scripts">
+        <h2><span class="dot"></span>User Scripts</h2>
+        <p class="hint">Load your own JavaScript to restyle PULSE, add visualizers, or rewire behavior. Scripts run with full page access and stay loaded until you reload the page.</p>
+        <div class="ctl" style="margin-top:10px">
+          <label for="scriptName">Script name</label>
+          <input type="text" id="scriptName" placeholder="my-mod.js" />
+        </div>
+        <div class="ctl">
+          <label for="scriptCode">Code</label>
+          <textarea id="scriptCode" spellcheck="false" placeholder="// Example: add your own visualizer&#10;PULSE.registerVisualizer('orbit', 'Orbit Rings', (c) =&gt; {&#10;  // c = { ctx, w, h, bands, bass, mid, treble, beat, accent, t }&#10;});"></textarea>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="scriptRun">Run script</button>
+          <button class="btn" id="scriptUploadBtn">Upload .js file</button>
+          <button class="btn" id="scriptExample">Load example</button>
+        </div>
+        <div class="status" id="scriptStatus" style="margin-top:10px"></div>
+        <div id="scriptList" style="margin-top:6px"></div>
+        <div class="ctl" style="margin-top:14px">
+          <label>Scripting API</label>
+          <div class="api">PULSE.registerVisualizer(id, name, drawFn)
+PULSE.setVisualizer(id) Â· PULSE.getBands(n)
+PULSE.state â live settings object
+PULSE.audio â { ctx, analyser, setEQ(i, dB) }
+PULSE.onBeat(fn) Â· PULSE.toast(msg)
+drawFn receives { ctx, w, h, bands, wave,
+  bass, mid, treble, level, beat, accent, t }</div>
+        </div>
+      </section>
+      </div>
+    </aside>
+
+    <div id="dock" class="glass hidden" aria-label="Expanded player">
+      <div id="seekRow"><span class="t" id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek" /><span class="t" id="tDur">0:00</span></div>
+      <div id="volRow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        <input type="range" id="vol" min="0" max="1" step="0.01" value="0.85" aria-label="Volume" style="max-width:150px" />
+        <button class="iconbtn" id="btnShuffle" aria-pressed="false" title="Shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M3 17h4l2.5-2.5M21 7h-4l-2.5 2.5"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+        <button class="iconbtn" id="btnRepeat" aria-pressed="false" title="Repeat" aria-label="Repeat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M3 11v-1a4 4 0 0 1 4-4h13M7 22l-3-3 3-3"/><path d="M21 13v1a4 4 0 0 1-4 4H4"/></svg></button>
+        <div style="margin-left:auto"><button class="btn" id="btnAddFiles"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add MP3s</button></div>
+      </div>
+      <div id="playlist"></div>
     </div>
 
-    <div id="ui-layer">
-        <!-- Header -->
-        <header class="flex justify-between items-start interactive">
-            <div>
-                <h1 class="text-3xl font-semibold tracking-tight title-glow">EQ <span class="font-light text-gray-400">by Skye</span></h1>
-                <p class="text-xs text-gray-500 mt-1 uppercase tracking-widest" id="status-text">Microphone Standby</p>
-            </div>
-        </header>
+    <footer id="bottomBar" class="glass">
+      <div id="seekThin"><div id="seekThinFill"></div></div>
+      <div class="barrow">
+        <button class="iconbtn" id="btnMenu" aria-label="Open controls" title="Controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+        <button class="iconbtn" id="btnPrev" title="Previous track" aria-label="Previous track"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+        <button class="iconbtn main" id="btnPlay" title="Play / pause" aria-label="Play or pause"><svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><svg id="icoPause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        <button class="iconbtn" id="btnNext" title="Next track" aria-label="Next track"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
+        <div id="trackMeta"><div id="trackName">Demo Beat â built-in groove</div><div id="trackSub">Demo Â· 122 BPM</div></div>
+        <div id="levelDot"></div>
+        <button class="iconbtn" id="btnExpand" aria-expanded="false" title="Expand player" aria-label="Expand or collapse player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg></button>
+      </div>
+    </footer>
 
-        <!-- Controls / Footer -->
-        <div class="w-full max-w-lg mx-auto interactive">
-            <div class="glass-panel p-4 flex flex-col sm:flex-row gap-3 items-center transition-all duration-300">
-                
-                <button id="mic-btn" class="flex-shrink-0 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center transition-colors shadow-lg shadow-indigo-500/30 focus:outline-none focus:ring-2 focus:ring-indigo-400">
-                    <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-                    </svg>
-                    <svg id="stop-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
-                    </svg>
-                </button>
+    
 
-                <div class="flex-grow w-full relative">
-                    <label for="style-select" class="sr-only">Visualizer Style</label>
-                    <select id="style-select" class="w-full bg-white/5 border border-white/10 text-white text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-3 px-4 outline-none cursor-pointer">
-                        <option value="original" class="bg-gray-900 text-white">Original (Classic Bars)</option>
-                        <option value="waveform" class="bg-gray-900 text-white">Waveform (Oscilloscope)</option>
-                        <option value="radial" class="bg-gray-900 text-white">Radial (Circular)</option>
-                        <option value="symmetry" class="bg-gray-900 text-white">Symmetry (Mirrored)</option>
-                        <option value="nebula" class="bg-gray-900 text-white">Nebula (Particles)</option>
-                    </select>
-                </div>
+    <div id="dropVeil">Drop audio files to add them to your playlist</div>
+    <div id="toast" role="status"></div>
 
-                <!-- Scripts Button -->
-                <button id="open-scripts-btn" class="flex-shrink-0 w-12 h-12 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-400" title="Load Custom Scripts">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                    </svg>
-                </button>
-            </div>
-
-            <div id="error-container" class="hidden mt-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-200 text-sm text-center">
-                Microphone access denied. Please allow microphone permissions to use the visualizer.
-            </div>
-        </div>
-    </div>
+    <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple hidden />
+    <input type="file" id="scriptInput" accept=".js,text/javascript" hidden />
+    <audio id="audioEl" preload="metadata"></audio>
 
     <script>
-        // --- State & Variables ---
-        let audioCtx = null;
-        let analyser = null;
-        let microphoneStream = null;
-        let sourceNode = null;
-        
-        let frequencyData = null;
-        let timeDomainData = null;
-        
-        let isRecording = false;
-        let animationId = null;
-        let currentStyle = 'original';
+    "use strict";
+    /* ============================================================
+       PULSE â audio engine, analysis, visualizers, UI
+       ============================================================ */
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
 
-        // --- Interaction Tracking (Touch & Mouse) ---
-        let pointerX = window.innerWidth / 2;
-        let pointerY = window.innerHeight / 2;
-        let isPointerDown = false;
+    function hexRgb(hex) {
+      const h = hex.replace("#", "");
+      const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    function rgba(hex, a) { const c = hexRgb(hex); return `rgba(${c.r},${c.g},${c.b},${a})`; }
+    function mixHex(h1, h2, t) {
+      const a = hexRgb(h1), b = hexRgb(h2);
+      return `rgb(${Math.round(lerp(a.r, b.r, t))},${Math.round(lerp(a.g, b.g, t))},${Math.round(lerp(a.b, b.b, t))})`;
+    }
 
-        window.addEventListener('pointermove', (e) => {
-            pointerX = e.clientX;
-            pointerY = e.clientY;
+    /* ---------------- state ---------------- */
+    const state = {
+      mode: "bars",
+      source: "demo",            // 'mic' | 'file' | 'demo'
+      sensitivity: 1.4,
+      smoothing: 0.8,
+      trail: 0.55,
+      fft: 2048,
+      accent: "#ff4d5e",
+      waterColor: "#1e9be0",
+      beatFlash: true,
+      monitor: false,
+      touch: true,
+      eqOn: true,
+      volume: 0.85,
+      playing: false,
+    };
+
+    /* ---------------- audio graph ---------------- */
+    let AC = null, analyser = null, master = null, monitorGain = null;
+    let eqNodes = [];
+    const EQ_FREQS = [60, 250, 1000, 4000, 12000];
+    const EQ_TYPES = ["lowshelf", "peaking", "peaking", "peaking", "highshelf"];
+    const EQ_PRESETS = {
+      flat:   [0, 0, 0, 0, 0],
+      bass:   [7, 5, 1, -1, -2],
+      treble: [-2, -1, 1, 5, 7],
+      vocal:  [-3, -1, 4, 5, 2],
+      dance:  [6, 4, 0, 3, 5],
+      rock:   [5, 2, -1, 3, 6],
+      lofi:   [4, 3, 1, -4, -8],
+    };
+    let eqGains = [0, 0, 0, 0, 0];
+
+    let micStream = null, micNode = null, mediaNode = null;
+    const audioEl = $("audioEl");
+
+    function ensureAudio() {
+      if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = AC.createAnalyser();
+      analyser.fftSize = state.fft;
+      analyser.smoothingTimeConstant = state.smoothing;
+      master = AC.createGain(); master.gain.value = state.volume;
+      monitorGain = AC.createGain(); monitorGain.gain.value = 0;
+      // input bus -> EQ chain -> analyser -> master -> speakers; monitor taps the bus
+      window._bus = AC.createGain();
+      let node = window._bus;
+      eqNodes = EQ_FREQS.map((f, i) => {
+        const bi = AC.createBiquadFilter();
+        bi.type = EQ_TYPES[i]; bi.frequency.value = f; bi.Q.value = 0.9; bi.gain.value = eqGains[i];
+        node.connect(bi); node = bi; return bi;
+      });
+      node.connect(analyser);
+      analyser.connect(master); master.connect(AC.destination);
+      window._bus.connect(monitorGain); monitorGain.connect(AC.destination);
+      mediaNode = AC.createMediaElementSource(audioEl);
+      mediaNode.connect(window._bus);
+      applyMonitor();
+    }
+    const bus = () => window._bus;
+    function applyMonitor() { if (monitorGain) monitorGain.gain.value = (state.monitor && state.source === "mic") ? 0.9 : 0; }
+    function setEQBand(i, db) {
+      eqGains[i] = db;
+      if (eqNodes[i]) eqNodes[i].gain.setTargetAtTime(state.eqOn ? db : 0, AC.currentTime, 0.03);
+    }
+    function applyEQEnabled() { eqNodes.forEach((n, i) => { if (AC) n.gain.setTargetAtTime(state.eqOn ? eqGains[i] : 0, AC.currentTime, 0.03); }); }
+
+    /* ---------------- demo beat sequencer ---------------- */
+    const demo = { on: false, step: 0, nextTime: 0, timer: null, gain: null };
+    const BPM = 122, SPB = 60 / BPM / 2; // eighth notes
+    const BASSLINE = [55, 0, 55, 0, 65.4, 0, 55, 0, 49, 0, 49, 0, 73.4, 0, 82.4, 0,
+                      55, 0, 55, 0, 65.4, 0, 55, 0, 98, 0, 82.4, 0, 73.4, 0, 65.4, 0];
+    function demoOsc(type, f0, f1, t, dur, vol, dest) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t);
+      if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur * 0.8);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function demoNoise(t, dur, vol, hp) {
+      const len = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, len, AC.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = AC.createBufferSource(); src.buffer = buf;
+      const f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp;
+      const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(f); f.connect(g); g.connect(demo.gain); src.start(t);
+    }
+    function demoStep(s, t) {
+      const bar = Math.floor(s / 16) % 4;
+      if (s % 8 === 0) demoOsc("sine", 150, 42, t, 0.24, 0.95, demo.gain);                    // kick
+      if (s % 8 === 4) demoNoise(t, 0.14, 0.32, 1200);                                       // snare/clap
+      if (s % 2 === 0) demoNoise(t, 0.04, s % 4 === 2 ? 0.16 : 0.09, 7000);                   // hats
+      const bf = BASSLINE[s % 32];
+      if (bf) demoOsc("sawtooth", bf, null, t, SPB * 0.92, 0.20, demo.gain), demoOsc("square", bf / 2, null, t, SPB * 0.9, 0.10, demo.gain);
+      if (bar === 3 && s % 4 === 0) demoOsc("triangle", [440, 523.25, 659.25, 783.99][(s / 4) % 4], null, t, 0.3, 0.07, demo.gain); // sparkle arp
+    }
+    function demoStart() {
+      ensureAudio(); if (demo.on) return;
+      demo.gain = AC.createGain(); demo.gain.gain.value = 0.9; demo.gain.connect(bus());
+      demo.step = 0; demo.nextTime = AC.currentTime + 0.06; demo.on = true;
+      demo.timer = setInterval(() => {
+        while (demo.nextTime < AC.currentTime + 0.14) { demoStep(demo.step, demo.nextTime); demo.nextTime += SPB; demo.step++; }
+      }, 30);
+    }
+    function demoStop() {
+      if (!demo.on) return;
+      clearInterval(demo.timer); demo.on = false;
+      if (demo.gain) { demo.gain.disconnect(); demo.gain = null; }
+    }
+
+    /* ---------------- microphone ----------------
+       Regression fix: the mic worked, then broke after the redesign.
+       Root causes addressed here:
+       1) getUserMedia was called with EXACT boolean constraints
+          (echoCancellation:false etc.). On iOS Safari those can reject
+          with OverconstrainedError when the device can't satisfy them
+          exactly. We now request them as {ideal:false} (a preference,
+          never a hard requirement) and fall back to plain {audio:true}.
+       2) The AudioContext was created/resumed BEFORE the permission
+          request, lengthening the chain between the user's tap and
+          getUserMedia. iOS requires getUserMedia to stay inside the
+          user-gesture call stack, so the permission request is now the
+          FIRST thing the Mic tap triggers; the AudioContext is only
+          created/resumed after the stream is granted.
+       3) Every failure was swallowed into one generic toast. The real
+          error name/message is now logged and shown, so a denial, a
+          missing device, and an insecure/unsupported context no longer
+          all look identical. */
+    let micRequestInFlight = false;
+    function micErrorMessage(e) {
+      const name = (e && e.name) || "Error";
+      if (name === "NotAllowedError" || name === "SecurityError")
+        return "Microphone blocked (" + name + ") â allow mic access for this site in your browser settings, then tap Mic again";
+      if (name === "NotFoundError" || name === "DevicesNotFoundError")
+        return "No microphone found (" + name + ") â connect one and tap Mic again";
+      if (name === "NotReadableError" || name === "TrackStartError")
+        return "Microphone is busy (" + name + ") â close other apps using it and tap Mic again";
+      if (name === "OverconstrainedError")
+        return "Microphone settings not supported (" + name + ") â tap Mic to retry with basic settings";
+      return "Microphone unavailable (" + name + (e && e.message ? ": " + e.message : "") + ")";
+    }
+    async function startMic() {
+      if (micRequestInFlight) return false;
+      // IMPORTANT: no await before the getUserMedia() call below â it
+      // must fire synchronously inside the tap handler's call stack.
+      const md = navigator.mediaDevices;
+      const legacyGUM = navigator.getUserMedia || navigator.webkitGetUserMedia;
+      if ((!md || typeof md.getUserMedia !== "function") && !legacyGUM) {
+        console.error("[PULSE mic] getUserMedia unavailable in this context", { hasMediaDevices: !!md, isSecureContext: window.isSecureContext });
+        toast("Microphone not available in this browser view â open PULSE directly in Safari or Chrome and tap Mic", 5200);
+        return false;
+      }
+      micRequestInFlight = true;
+      let stream = null, lastErr = null;
+      const attempts = [
+        { audio: { echoCancellation: { ideal: false }, noiseSuppression: { ideal: false }, autoGainControl: { ideal: false } } },
+        { audio: true },
+      ];
+      for (const constraints of attempts) {
+        try {
+          if (md && typeof md.getUserMedia === "function") {
+            stream = await md.getUserMedia(constraints);
+          } else {
+            stream = await new Promise((res, rej) => legacyGUM.call(navigator, constraints, res, rej));
+          }
+          break;
+        } catch (e) {
+          lastErr = e;
+          console.warn("[PULSE mic] getUserMedia attempt failed:", e && e.name, e && e.message, constraints);
+          // Permission denials / missing devices won't be fixed by looser constraints â stop early.
+          if (e && (e.name === "NotAllowedError" || e.name === "SecurityError" || e.name === "NotFoundError" || e.name === "DevicesNotFoundError")) break;
+        }
+      }
+      micRequestInFlight = false;
+      if (!stream) {
+        console.error("[PULSE mic] microphone request failed:", lastErr && lastErr.name, lastErr && lastErr.message);
+        toast(micErrorMessage(lastErr), 5200);
+        return false;
+      }
+      // Permission granted â only now build/resume the audio graph.
+      ensureAudio();
+      if (AC && AC.state === "suspended") { try { await AC.resume(); } catch (e) { console.warn("[PULSE mic] AudioContext resume failed:", e && e.name, e && e.message); } }
+      if (state.source !== "mic") { stream.getTracks().forEach(t => t.stop()); return false; }
+      // Replace any previous (possibly dead) mic stream/node cleanly.
+      if (micNode) { try { micNode.disconnect(); } catch (e) {} micNode = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      micStream = stream;
+      try {
+        micNode = AC.createMediaStreamSource(micStream); micNode.connect(bus());
+      } catch (e) {
+        console.error("[PULSE mic] could not connect microphone stream:", e && e.name, e && e.message);
+        micStream.getTracks().forEach(t => t.stop()); micStream = null;
+        toast("Microphone connected but audio routing failed (" + ((e && e.name) || "Error") + ")", 5200);
+        return false;
+      }
+      micStream.getAudioTracks().forEach(tr => {
+        tr.onended = () => { if (state.source === "mic") { toast("Microphone stopped â tap Mic to reconnect"); setSource("demo"); } };
+      });
+      $("srcLabel").textContent = "Microphone live";
+      $("trackName").textContent = "Microphone input";
+      $("trackSub").textContent = "LIVE MIC Â· SING, PLAY, MAKE SOME NOISE";
+      setPlayingUI(true);
+      applyMonitor();
+      return true;
+    }
+    function micIsLive() {
+      return !!(micStream && micStream.active && micStream.getAudioTracks().some(t => t.readyState === "live"));
+    }
+
+    /* ---------------- sources ---------------- */
+    async function setSource(src) {
+      state.source = src;
+      ["Mic", "File", "Demo"].forEach(k => $("src" + k).setAttribute("aria-pressed", "false"));
+      $("src" + src[0].toUpperCase() + src.slice(1)).setAttribute("aria-pressed", "true");
+      if (src !== "demo") demoStop();
+      if (src !== "mic" && micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; if (micNode) { micNode.disconnect(); micNode = null; } }
+      if (src === "demo") {
+        demoStart();
+        $("srcLabel").textContent = "Demo beat";
+        $("trackName").textContent = "Demo Beat â built-in groove";
+        $("trackSub").textContent = "DEMO SOURCE Â· 122 BPM SYNTH LOOP";
+        setPlayingUI(true);
+      } else if (src === "file") {
+        $("srcLabel").textContent = playlist.length ? "Files" : "No files";
+        if (playlist.length) { if (curIndex < 0) loadTrack(0, false); }
+        else { toast("Add MP3s with the player below, or drop files anywhere"); openDock(true); }
+        setPlayingUI(!audioEl.paused && !!audioEl.src);
+      } else if (src === "mic") {
+        // Reuse a healthy stream instead of re-prompting on every tap.
+        if (micIsLive() && micNode) {
+          $("srcLabel").textContent = "Microphone live";
+          $("trackName").textContent = "Microphone input";
+          $("trackSub").textContent = "LIVE MIC Â· SING, PLAY, MAKE SOME NOISE";
+          setPlayingUI(true);
+        } else {
+          const ok = await startMic();
+          if (!ok) {
+            // startMic() already toasted the specific error â fall back
+            // to the demo source so the visualizer keeps moving.
+            if (state.source === "mic") setSource("demo");
+            return;
+          }
+        }
+      }
+      applyMonitor();
+    }
+
+    /* ---------------- playlist / player ---------------- */
+    let playlist = [], curIndex = -1, shuffle = false, repeat = false;
+    function fmtTime(s) { if (!isFinite(s) || s < 0) s = 0; const m = Math.floor(s / 60), ss = Math.floor(s % 60); return m + ":" + String(ss).padStart(2, "0"); }
+    function addFiles(fileList) {
+      const files = [...fileList].filter(f => f.type.startsWith("audio") || /\.(mp3|wav|ogg|m4a|flac)$/i.test(f.name));
+      if (!files.length) { toast("No audio files found in that drop"); return; }
+      files.forEach(f => playlist.push({ name: f.name.replace(/\.[^.]+$/, ""), file: f, url: URL.createObjectURL(f), dur: 0 }));
+      renderPlaylist();
+      toast(files.length + (files.length === 1 ? " track" : " tracks") + " added");
+      if (state.source !== "file") setSource("file");
+      if (curIndex < 0) loadTrack(playlist.length - files.length, true);
+      openDock(true);
+    }
+    function loadTrack(i, autoplay) {
+      if (i < 0 || i >= playlist.length) return;
+      curIndex = i;
+      audioEl.src = playlist[i].url;
+      $("trackName").textContent = playlist[i].name;
+      $("trackSub").textContent = "TRACK " + (i + 1) + " OF " + playlist.length + " Â· LOCAL FILE";
+      renderPlaylist();
+      if (autoplay) { ensureAudio(); audioEl.play().catch(() => {}); }
+    }
+    function stepTrack(dir) {
+      if (!playlist.length) return;
+      let n;
+      if (shuffle && playlist.length > 1) { do { n = Math.floor(Math.random() * playlist.length); } while (n === curIndex); }
+      else n = (curIndex + dir + playlist.length) % playlist.length;
+      loadTrack(n, true);
+    }
+    function renderPlaylist() {
+      const box = $("playlist");
+      if (!playlist.length) {
+        box.innerHTML = '<div class="empty">Your playlist is empty.<br>Drop audio files anywhere on the page, or tap âAdd MP3sâ.</div>';
+        return;
+      }
+      box.innerHTML = "";
+      playlist.forEach((tr, i) => {
+        const b = document.createElement("button");
+        b.className = "track" + (i === curIndex ? " playing" : "");
+        b.innerHTML = '<span class="eq3"><i></i><i></i><i></i></span><span class="n"></span><span class="d">' + (tr.dur ? fmtTime(tr.dur) : "â") + '</span>';
+        b.querySelector(".n").textContent = tr.name;
+        const rm = document.createElement("button");
+        rm.className = "rm"; rm.textContent = "Ã"; rm.title = "Remove track"; rm.setAttribute("aria-label", "Remove " + tr.name);
+        rm.addEventListener("click", (e) => {
+          e.stopPropagation();
+          URL.revokeObjectURL(tr.url); playlist.splice(i, 1);
+          if (i === curIndex) { curIndex = -1; audioEl.removeAttribute("src"); audioEl.load(); $("trackName").textContent = "No track selected"; }
+          else if (i < curIndex) curIndex--;
+          renderPlaylist();
         });
-        window.addEventListener('pointerdown', (e) => {
-            isPointerDown = true;
-            pointerX = e.clientX;
-            pointerY = e.clientY;
+        b.appendChild(rm);
+        b.addEventListener("click", () => { if (state.source !== "file") setSource("file"); loadTrack(i, true); });
+        box.appendChild(b);
+        if (!tr.dur) { // probe duration lazily
+          const probe = new Audio(); probe.preload = "metadata"; probe.src = tr.url;
+          probe.addEventListener("loadedmetadata", () => { tr.dur = probe.duration; const d = b.querySelector(".d"); if (d) d.textContent = fmtTime(tr.dur); });
+        }
+      });
+    }
+    function setPlayingUI(on) {
+      state.playing = on;
+      $("icoPlay").style.display = on ? "none" : "";
+      $("icoPause").style.display = on ? "" : "none";
+    }
+    audioEl.addEventListener("play", () => setPlayingUI(true));
+    audioEl.addEventListener("pause", () => setPlayingUI(false));
+    audioEl.addEventListener("ended", () => { if (repeat) { audioEl.currentTime = 0; audioEl.play(); } else stepTrack(1); });
+    audioEl.addEventListener("loadedmetadata", () => { $("tDur").textContent = fmtTime(audioEl.duration); });
+    audioEl.addEventListener("timeupdate", () => {
+      $("tCur").textContent = fmtTime(audioEl.currentTime);
+      if (audioEl.duration) { paintRange($("seek"), (audioEl.currentTime / audioEl.duration) * 1000); var sf=document.getElementById("seekThinFill"); if(sf) sf.style.width=((audioEl.currentTime/audioEl.duration)*100)+"%"; }
+      $("seek").value = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 1000 : 0;
+    });
+
+    /* ---------------- analysis ---------------- */
+    let freqData = new Uint8Array(1024), timeData = new Uint8Array(2048);
+    let bass = 0, mid = 0, treble = 0, level = 0, beatPulse = 0, lastBeatAt = 0;
+    let bassHist = [];
+    const beatCbs = [];
+    function analyze(now) {
+      if (analyser) {
+        if (freqData.length !== analyser.frequencyBinCount) { freqData = new Uint8Array(analyser.frequencyBinCount); timeData = new Uint8Array(analyser.fftSize); }
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+      } else {
+        // gentle idle motion before any audio starts (demo idles silently pre-gesture)
+        const t = now / 1000;
+        for (let i = 0; i < freqData.length; i++) {
+          const v = 90 + 70 * Math.sin(t * 1.7 + i * 0.11) * Math.sin(t * 0.6 + i * 0.013) + 40 * Math.sin(t * 3.1 + i * 0.31);
+          freqData[i] = clamp(v, 4, 220);
+        }
+        for (let i = 0; i < timeData.length; i++) timeData[i] = 128 + 26 * Math.sin(i * 0.05 + t * 2.2) + 12 * Math.sin(i * 0.013 + t * 1.1);
+      }
+      const S = state.sensitivity, N = freqData.length;
+      const avg = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += freqData[i]; return (s / (b - a)) / 255; };
+      bass = clamp(avg(1, Math.floor(N * 0.06)) * S, 0, 1.4);
+      mid = clamp(avg(Math.floor(N * 0.06), Math.floor(N * 0.35)) * S, 0, 1.4);
+      treble = clamp(avg(Math.floor(N * 0.35), Math.floor(N * 0.8)) * S, 0, 1.4);
+      level = clamp(avg(1, Math.floor(N * 0.8)) * S, 0, 1.4);
+      // beat = bass spike above rolling average
+      bassHist.push(bass); if (bassHist.length > 43) bassHist.shift();
+      const mean = bassHist.reduce((a, b) => a + b, 0) / bassHist.length;
+      if (bass > mean * 1.32 && bass > 0.22 && now - lastBeatAt > 190) {
+        lastBeatAt = now; beatPulse = 1;
+        beatCbs.forEach(fn => { try { fn(bass); } catch (e) {} });
+      }
+      beatPulse *= 0.93;
+      $("levelFill").style.width = clamp(level * 100, 0, 100) + "%";
+      $("levelDot").className = state.source === "mic" || state.playing || demo.on ? "live" : "";
+      $("levelDot").id = "levelDot";
+    }
+    function getBands(n, logScale = true) {
+      const out = new Array(n), N = freqData.length;
+      for (let i = 0; i < n; i++) {
+        const idx = logScale
+          ? Math.floor(Math.pow(i / n, 1.9) * N * 0.78) + 1
+          : Math.floor((i / n) * N * 0.78) + 1;
+        out[i] = clamp((freqData[Math.min(idx, N - 1)] / 255) * state.sensitivity, 0, 1.3);
+      }
+      return out;
+    }
+
+    /* ---------------- canvas & pointer ---------------- */
+    const canvas = $("stage"), ctx = canvas.getContext("2d");
+    let W = 0, H = 0, DPR = 1;
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * DPR; canvas.height = H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      waterInit();
+    }
+    window.addEventListener("resize", resize);
+
+    const pointers = []; // {x,y,vx,vy,life}
+    function addPointer(x, y, vx, vy) {
+      if (!state.touch) return;
+      pointers.push({ x, y, vx: vx || 0, vy: vy || 0, life: 1 });
+      if (pointers.length > 24) pointers.shift();
+      waterSplash(x, y, (vx || 0) * 0.02);
+      for (let i = 0; i < 5; i++) spawnParticle(x, y, true);
+    }
+    let lastPtr = null;
+    canvas.addEventListener("pointerdown", (e) => { lastPtr = { x: e.clientX, y: e.clientY }; addPointer(e.clientX, e.clientY, 0, 0); });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!lastPtr || e.buttons === 0 && e.pointerType === "mouse") { if (e.buttons === 0) return; }
+      if (lastPtr) addPointer(e.clientX, e.clientY, e.clientX - lastPtr.x, e.clientY - lastPtr.y);
+      lastPtr = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener("pointerup", () => lastPtr = null);
+    canvas.addEventListener("pointerleave", () => lastPtr = null);
+
+    /* ---------------- shared draw helpers ---------------- */
+    function fadeStage() {
+      ctx.fillStyle = `rgba(4,6,9,${1 - state.trail * 0.88})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    function bgGlow() {
+      if (!state.beatFlash) return;
+      const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.62);
+      g.addColorStop(0, rgba(state.accent, 0.05 + beatPulse * 0.13));
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    function wavePath(scaleY, yOff, phase) {
+      ctx.beginPath();
+      const n = timeData.length, step = Math.max(1, Math.floor(n / 220));
+      for (let x = 0; x <= W; x += 4) {
+        const i = Math.floor((x / W) * (n - step));
+        const v = (timeData[i] - 128) / 128;
+        const y = H * yOff + v * scaleY * state.sensitivity + Math.sin(x * 0.01 + phase) * 3;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+    }
+
+    /* ---------------- visualizers ---------------- */
+    // 1 â Spectrum Bars
+    let peaks = [];
+    function vizBars() {
+      const n = Math.max(28, Math.min(96, Math.floor(W / 14)));
+      const bands = getBands(n);
+      if (peaks.length !== n) peaks = new Array(n).fill(0);
+      const bw = W / n, base = H * 0.94;
+      bands.forEach((v, i) => {
+        const h = Math.max(3, v * H * 0.72);
+        const x = i * bw + bw * 0.16, w = bw * 0.68;
+        const grad = ctx.createLinearGradient(0, base - h, 0, base);
+        grad.addColorStop(0, mixHex(state.accent, "#ffffff", 0.55));
+        grad.addColorStop(0.35, state.accent);
+        grad.addColorStop(1, rgba(state.accent, 0.25));
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.roundRect(x, base - h, w, h, [w / 2, w / 2, 0, 0]); ctx.fill();
+        peaks[i] = Math.max(peaks[i] - 0.008, v);
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillRect(x, base - Math.max(3, peaks[i] * H * 0.72) - 5, w, 2.5);
+      });
+      ctx.fillStyle = rgba(state.accent, 0.5); ctx.fillRect(0, base, W, 1.5);
+    }
+    // 2 â Waveform Ribbon
+    function vizWave(c, t) {
+      const layers = [ { s: H * 0.30, a: 0.95, w: 2.6, c: state.accent }, { s: H * 0.20, a: 0.4, w: 5, c: state.accent }, { s: H * 0.38, a: 0.16, w: 9, c: "#ffffff" } ];
+      layers.forEach((L, li) => {
+        wavePath(L.s, 0.5, t / 900 + li);
+        ctx.strokeStyle = li === 2 ? `rgba(255,255,255,${L.a})` : rgba(state.accent, L.a);
+        ctx.lineWidth = L.w; ctx.lineJoin = "round"; ctx.stroke();
+      });
+      wavePath(H * 0.30, 0.5, t / 900);
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+      ctx.fillStyle = rgba(state.accent, 0.07 + beatPulse * 0.05); ctx.fill();
+    }
+    // 3 â Radial Halo
+    let haloRot = 0;
+    function vizHalo() {
+      haloRot += 0.0016 + bass * 0.004;
+      const cx = W / 2, cy = H / 2, n = 120, bands = getBands(n);
+      const R = Math.min(W, H) * 0.20 * (1 + beatPulse * 0.06);
+      ctx.beginPath(); ctx.arc(cx, cy, R * 0.92, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(6,9,13,0.85)"; ctx.fill();
+      ctx.strokeStyle = rgba(state.accent, 0.65); ctx.lineWidth = 1.5; ctx.stroke();
+      for (let i = 0; i < n; i++) {
+        const a = haloRot + (i / n) * Math.PI * 2, v = bands[i];
+        const len = 6 + v * Math.min(W, H) * 0.30;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+        ctx.lineTo(cx + Math.cos(a) * (R + len), cy + Math.sin(a) * (R + len));
+        ctx.strokeStyle = i % 3 ? rgba(state.accent, 0.85) : "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, R * (0.30 + bass * 0.30), 0, Math.PI * 2);
+      ctx.fillStyle = rgba(state.accent, 0.20 + bass * 0.35); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 3 + bass * 9, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff"; ctx.fill();
+    }
+    // 4 â Water Chamber
+    const water = { pts: [], bubbles: [], W: 0, H: 0, x: 0, y: 0, surf: 0 };
+    function waterInit() {
+      const w = Math.min(W * 0.82, 760), h = Math.min(H * 0.58, 500);
+      water.W = w; water.H = h; water.x = (W - w) / 2; water.y = H * 0.86 - h; water.surf = water.y + h * 0.34;
+      const n = 110; water.pts = [];
+      for (let i = 0; i < n; i++) water.pts.push({ y: water.surf, v: 0 });
+    }
+    function waterSplash(x, y, power) {
+      if (state.mode !== "water" || !water.pts.length) return;
+      const i = Math.floor(((x - water.x) / water.W) * water.pts.length);
+      for (let k = -3; k <= 3; k++) {
+        const p = water.pts[i + k]; if (p) p.v -= (5 + Math.abs(power) * 4) * (1 - Math.abs(k) / 4);
+      }
+      for (let s = 0; s < 8; s++) water.bubbles.push({ x, y: Math.max(y, water.surf + 6), r: 1 + Math.random() * 3, vy: -(0.6 + Math.random() * 1.4), wob: Math.random() * 6 });
+    }
+    function vizWater(c, t) {
+      if (!water.pts.length) waterInit();
+      const { x, y, W: tw, H: th, surf } = water, col = state.waterColor;
+      const n = water.pts.length, stepX = tw / (n - 1);
+      // surface physics: springs + neighbour spread + bass swell
+      for (let i = 0; i < n; i++) {
+        const p = water.pts[i];
+        p.v += (surf - p.y) * 0.028; p.v *= 0.965; p.y += p.v;
+        p.y += Math.sin(t / 620 + i * 0.35) * (0.12 + bass * 0.5);
+      }
+      for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {
+        const p = water.pts[i], l = water.pts[i - 1], r = water.pts[i + 1];
+        if (l) p.v += (l.y - p.y) * 0.14; if (r) p.v += (r.y - p.y) * 0.14;
+      }
+      if (beatPulse > 0.75 && Math.random() < 0.5) {
+        const i = Math.floor(n * (0.25 + Math.random() * 0.5));
+        for (let k = -4; k <= 4; k++) { const p = water.pts[i + k]; if (p) p.v -= beatPulse * 3.4 * (1 - Math.abs(k) / 5); }
+      }
+      if (Math.random() < bass * 0.9 && water.bubbles.length < 240)
+        water.bubbles.push({ x: x + Math.random() * tw, y: y + th - 8, r: 0.8 + Math.random() * 3.4, vy: -(0.5 + Math.random() * 1.6 + bass), wob: Math.random() * 6 });
+      // tank glass
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, y, tw, th, 22); ctx.clip();
+      ctx.fillStyle = "rgba(10,16,22,0.35)"; ctx.fillRect(x, y, tw, th);
+      // water body
+      ctx.beginPath(); ctx.moveTo(x, y + th);
+      water.pts.forEach((p, i) => ctx.lineTo(x + i * stepX, p.y));
+      ctx.lineTo(x + tw, y + th); ctx.closePath();
+      const grad = ctx.createLinearGradient(0, surf - 20, 0, y + th);
+      grad.addColorStop(0, rgba(col, 0.55)); grad.addColorStop(0.4, rgba(col, 0.78)); grad.addColorStop(1, rgba(col, 0.96));
+      ctx.fillStyle = grad; ctx.fill();
+      // caustic shimmer
+      ctx.globalAlpha = 0.10 + bass * 0.12; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        for (let px = 0; px <= tw; px += 14) {
+          const yy = y + th * (0.45 + i * 0.11) + Math.sin(px * 0.03 + t / 500 + i * 2.1) * 6;
+          px === 0 ? ctx.moveTo(x + px, yy) : ctx.lineTo(x + px, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // bubbles
+      for (let i = water.bubbles.length - 1; i >= 0; i--) {
+        const b = water.bubbles[i];
+        b.y += b.vy; b.x += Math.sin(t / 300 + b.wob) * 0.5;
+        const surfY = water.pts[clamp(Math.floor((b.x - x) / stepX), 0, n - 1)].y;
+        if (b.y < surfY + 3) { water.bubbles.splice(i, 1); continue; }
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 0.7; ctx.stroke();
+      }
+      // surface line
+      ctx.beginPath();
+      water.pts.forEach((p, i) => i === 0 ? ctx.moveTo(x, p.y) : ctx.lineTo(x + i * stepX, p.y));
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+      // glass frame + highlights
+      ctx.beginPath(); ctx.roundRect(x, y, tw, th, 22);
+      ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x + 7, y + 7, tw * 0.36, th - 14, 16);
+      ctx.fillStyle = "rgba(255,255,255,0.055)"; ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.font = "600 10px 'IBM Plex Mono', monospace"; ctx.fillText("HâO Â· " + Math.round(18 + bass * 14) + "Â°C Â· " + Math.round(40 + level * 120) + " mL", x + 16, y + th - 12);
+    }
+    // 5 â Particle Bloom
+    const parts = [];
+    function spawnParticle(x, y, burst) {
+      const a = Math.random() * Math.PI * 2, sp = burst ? 1 + Math.random() * 3.4 : 0.3 + Math.random();
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: 1 + Math.random() * 2.4, hue: Math.random() });
+      if (parts.length > 420) parts.shift();
+    }
+    function vizParticles(t) {
+      const cx = W / 2, cy = H / 2;
+      if (parts.length < 130 && Math.random() < 0.6) spawnParticle(cx + (Math.random() - 0.5) * 90, cy + (Math.random() - 0.5) * 90, false);
+      pointers.forEach(p => { if (Math.random() < 0.5) spawnParticle(p.x, p.y, true); });
+      parts.forEach((p, i) => {
+        const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
+        const push = (bass * 2.6 + beatPulse * 3.2) / Math.max(d * 0.012, 0.4);
+        p.vx += (dx / d) * push * 0.06 + (-dy / d) * 0.012; // radial push + swirl
+        p.vy += (dy / d) * push * 0.06 + (dx / d) * 0.012;
+        pointers.forEach(pt => { const pdx = p.x - pt.x, pdy = p.y - pt.y, pd = Math.hypot(pdx, pdy); if (pd < 130 && pd > 1) { p.vx += (pdx / pd) * 0.65; p.vy += (pdy / pd) * 0.65; } });
+        p.vx *= 0.965; p.vy *= 0.965; p.x += p.vx; p.y += p.vy; p.life -= 0.0035;
+        if (p.life <= 0 || p.x < -30 || p.x > W + 30 || p.y < -30 || p.y > H + 30) { parts.splice(i, 1); return; }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.7 + level), 0, Math.PI * 2);
+        ctx.fillStyle = p.hue > 0.82 ? `rgba(255,255,255,${p.life * 0.9})` : rgba(state.accent, p.life * 0.85);
+        ctx.fill();
+      });
+      ctx.beginPath(); ctx.arc(cx, cy, 26 + bass * 46, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(state.accent, 0.16 + bass * 0.3); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 4 + bass * 10, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    }
+    // 6 â Kaleidoscope
+    function vizKaleido(c, t) {
+      const cx = W / 2, cy = H / 2, segs = 10, R = Math.min(W, H) * 0.46;
+      ctx.save(); ctx.translate(cx, cy);
+      for (let s = 0; s < segs; s++) {
+        ctx.save(); ctx.rotate((s / segs) * Math.PI * 2 + t / 9000); if (s % 2) ctx.scale(1, -1);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, -0.32, 0.32); ctx.closePath(); ctx.clip();
+        const bands = getBands(36);
+        bands.forEach((v, i) => {
+          const px = (i / 36) * R, rad = 2 + v * 26;
+          ctx.beginPath(); ctx.arc(px, Math.sin(i * 1.7 + t / 700) * R * 0.3, rad, 0, Math.PI * 2);
+          ctx.fillStyle = i % 4 === 0 ? "rgba(255,255,255,0.75)" : rgba(state.accent, 0.28 + v * 0.6); ctx.fill();
         });
-        window.addEventListener('pointerup', () => {
-            isPointerDown = false;
+        wavePath(R * 0.5, 0, t / 800);
+        ctx.restore();
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx, cy, 5 + bass * 12, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    }
+    // 7 â LED Matrix
+    function vizMatrix(t) {
+      const cols = Math.floor(W / 34), rows = Math.floor(H / 34);
+      const bands = getBands(cols), cw = W / cols, ch = H / rows;
+      for (let i = 0; i < cols; i++) {
+        const lit = Math.floor(bands[i] * rows);
+        for (let j = 0; j < rows; j++) {
+          const on = j < lit, frac = j / rows;
+          ctx.beginPath();
+          ctx.arc(i * cw + cw / 2, H - (j * ch + ch / 2) - 6, on ? cw * 0.30 : cw * 0.10, 0, Math.PI * 2);
+          ctx.fillStyle = on ? (frac > 0.78 ? "#ffffff" : rgba(state.accent, 0.35 + frac * 0.65)) : "rgba(255,255,255,0.10)";
+          ctx.fill();
+        }
+      }
+    }
+    // 8 â Spiral Galaxy
+    let spiralRot = 0;
+    function vizSpiral(t) {
+      spiralRot += 0.002 + treble * 0.004;
+      const cx = W / 2, cy = H / 2, maxR = Math.min(W, H) * 0.44, bands = getBands(90);
+      for (let arm = 0; arm < 3; arm++) {
+        for (let i = 0; i < 90; i++) {
+          const f = i / 90, a = spiralRot + arm * (Math.PI * 2 / 3) + f * 4.4;
+          const r = 8 + f * maxR * (0.82 + bands[i] * 0.4);
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.92;
+          const s = (1 - f) * 3.4 + bands[i] * 5 + 0.6;
+          ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2);
+          ctx.fillStyle = i % 9 === 0 ? "rgba(255,255,255,0.9)" : rgba(state.accent, 0.25 + bands[i] * 0.7);
+          ctx.fill();
+        }
+      }
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 60 + bass * 60);
+      g.addColorStop(0, "rgba(255,255,255,0.85)"); g.addColorStop(0.25, rgba(state.accent, 0.5)); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 60 + bass * 60, 0, Math.PI * 2); ctx.fill();
+    }
+    // 9 â Pulse Rings
+    const rings = []; let ringTimer = 0;
+    function vizRings(t) {
+      ringTimer -= 16;
+      if (beatPulse > 0.55 && ringTimer <= 0) { rings.push({ r: 12, a: 0.85, w: 3 }); ringTimer = 130; }
+      pointers.forEach(p => { if (Math.random() < 0.24) rings.push({ r: 4, a: 0.5, w: 1.6, x: p.x, y: p.y }); });
+      const cx = W / 2, cy = H / 2, bands = getBands(48);
+      for (let i = 0; i < 6; i++) {
+        const v = bands[Math.floor(i * 7.5)];
+        ctx.beginPath(); ctx.arc(cx, cy, 44 + i * 34 + v * 30, 0, Math.PI * 2);
+        ctx.strokeStyle = rgba(state.accent, 0.16 + v * 0.55); ctx.lineWidth = 2 + v * 9; ctx.stroke();
+      }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i]; r.r += 3.4 + bass * 4; r.a -= 0.013;
+        if (r.a <= 0) { rings.splice(i, 1); continue; }
+        ctx.beginPath(); ctx.arc(r.x !== undefined ? r.x : cx, r.y !== undefined ? r.y : cy, r.r, 0, Math.PI * 2);
+        ctx.strokeStyle = rgba(state.accent, r.a); ctx.lineWidth = r.w; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, 15 + bass * 30, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(state.accent, 0.35 + bass * 0.4); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    }
+    // 10 â Terrain
+    const terrainHist = [];
+    function vizTerrain(c, t) {
+      if (terrainHist.length === 0 || t - (terrainHist[terrainHist.length - 1].t || 0) > 90) {
+        terrainHist.push({ bands: getBands(48), t });
+        if (terrainHist.length > 26) terrainHist.shift();
+      }
+      const rows = terrainHist.length;
+      terrainHist.forEach((row, ri) => {
+        const f = ri / Math.max(rows - 1, 1), baseY = H * 0.30 + f * H * 0.62;
+        ctx.beginPath(); ctx.moveTo(0, H);
+        row.bands.forEach((v, i) => {
+          const x = (i / (row.bands.length - 1)) * W;
+          const y = baseY - v * H * 0.30 * (0.35 + f * 0.75);
+          i === 0 ? ctx.lineTo(0, y) : ctx.lineTo(x, y);
         });
-
-        // --- Plugin API System ---
-        window.CustomVisualizers = {};
-        window.registerVisualizer = function(id, name, drawFn, initFn) {
-            window.CustomVisualizers[id] = { name, draw: drawFn, init: initFn };
-            
-            // Add option to dropdown if it doesn't exist
-            const select = document.getElementById('style-select');
-            if (!select.querySelector(`option[value="${id}"]`)) {
-                const option = document.createElement('option');
-                option.value = id;
-                option.className = 'bg-gray-900 text-indigo-300';
-                option.textContent = `⚡ ${name}`;
-                select.appendChild(option);
-            }
-            
-            // Switch to it immediately
-            select.value = id;
-            currentStyle = id;
-            if(initFn) initFn();
-            
-            // Force clear screen
-            ctx.fillStyle = '#0a0a0a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        };
-
-        // --- DOM Elements ---
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d', { alpha: false });
-        const micBtn = document.getElementById('mic-btn');
-        const micIcon = document.getElementById('mic-icon');
-        const stopIcon = document.getElementById('stop-icon');
-        const styleSelect = document.getElementById('style-select');
-        const statusText = document.getElementById('status-text');
-        const errorContainer = document.getElementById('error-container');
-        
-        const scriptsModal = document.getElementById('scripts-modal');
-        const openScriptsBtn = document.getElementById('open-scripts-btn');
-        const closeModalBtn = document.getElementById('close-modal-btn');
-        const scriptUpload = document.getElementById('custom-script-upload');
-
-        // --- Standard Visualizer Variables ---
-        let particles = [];
-        const numParticles = 150;
-        let sparks = [];
-
-        // --- Initialization ---
-        function initCanvas() {
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-            initParticles();
-            drawIdle();
-        }
-
-        function resizeCanvas() {
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = window.innerWidth * dpr;
-            canvas.height = window.innerHeight * dpr;
-            ctx.scale(dpr, dpr);
-        }
-
-        function initParticles() {
-            particles = [];
-            sparks = [];
-            for (let i = 0; i < numParticles; i++) {
-                particles.push({
-                    x: Math.random() * window.innerWidth,
-                    y: Math.random() * window.innerHeight,
-                    size: Math.random() * 3 + 1,
-                    speedX: (Math.random() - 0.5) * 1,
-                    speedY: (Math.random() - 0.5) * 1,
-                    baseColor: `hsl(${Math.random() * 60 + 200}, 80%, 60%)`
-                });
-            }
-        }
-
-        // --- Audio Setup ---
-        async function toggleMicrophone() {
-            if (isRecording) {
-                stopMicrophone();
-            } else {
-                await startMicrophone();
-            }
-        }
-
-        async function startMicrophone() {
-            errorContainer.classList.add('hidden');
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                microphoneStream = stream;
-
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-                analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 2048;
-                analyser.smoothingTimeConstant = 0.85;
-
-                sourceNode = audioCtx.createMediaStreamSource(stream);
-                sourceNode.connect(analyser);
-
-                frequencyData = new Uint8Array(analyser.frequencyBinCount);
-                timeDomainData = new Uint8Array(analyser.fftSize);
-
-                isRecording = true;
-                updateUIState();
-                
-                if(animationId) cancelAnimationFrame(animationId);
-                drawLoop();
-            } catch (err) {
-                console.error('Error accessing microphone:', err);
-                errorContainer.classList.remove('hidden');
-                errorContainer.textContent = "Microphone access denied. Please check permissions.";
-            }
-        }
-
-        function stopMicrophone() {
-            if (microphoneStream) microphoneStream.getTracks().forEach(track => track.stop());
-            if (sourceNode) sourceNode.disconnect();
-            
-            isRecording = false;
-            updateUIState();
-            if(animationId) cancelAnimationFrame(animationId);
-            drawIdle();
-        }
-
-        function updateUIState() {
-            if (isRecording) {
-                micIcon.classList.add('hidden');
-                stopIcon.classList.remove('hidden');
-                micBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
-                micBtn.classList.add('bg-red-600', 'hover:bg-red-500', 'shadow-red-500/30');
-                statusText.textContent = 'Listening...';
-                statusText.classList.add('text-indigo-400', 'animate-pulse');
-            } else {
-                stopIcon.classList.add('hidden');
-                micIcon.classList.remove('hidden');
-                micBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
-                micBtn.classList.remove('bg-red-600', 'hover:bg-red-500', 'shadow-red-500/30');
-                statusText.textContent = 'Microphone Standby';
-                statusText.classList.remove('text-indigo-400', 'animate-pulse');
-            }
-        }
-
-        // --- Rendering Logic ---
-        function clearCanvas(alpha = 1) {
-            ctx.fillStyle = `rgba(10, 10, 10, ${alpha})`;
-            ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-        }
-
-        let idlePhase = 0;
-        function drawIdle() {
-            clearCanvas(0.2); 
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            
-            ctx.beginPath();
-            ctx.moveTo(0, h / 2);
-            for (let i = 0; i < w; i += 10) {
-                const y = (h / 2) + Math.sin(i * 0.01 + idlePhase) * 20;
-                ctx.lineTo(i, y);
-            }
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            
-            idlePhase += 0.02;
-            animationId = requestAnimationFrame(drawIdle);
-        }
-
-        function drawLoop() {
-            animationId = requestAnimationFrame(drawLoop);
-
-            analyser.getByteFrequencyData(frequencyData);
-            analyser.getByteTimeDomainData(timeDomainData);
-
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-
-            // Check if current style is a Custom Plugin
-            if (window.CustomVisualizers[currentStyle]) {
-                const plugin = window.CustomVisualizers[currentStyle];
-                ctx.save(); // Protect global canvas state
-                try {
-                    plugin.draw(ctx, w, h, frequencyData, timeDomainData, pointerX, pointerY, isPointerDown);
-                } catch(e) {
-                    console.error("Plugin Error:", e);
-                }
-                ctx.restore();
-                return;
-            }
-
-            // Standard Styles
-            switch (currentStyle) {
-                case 'original': drawStyleOriginal(w, h); break;
-                case 'waveform': drawStyleWaveform(w, h); break;
-                case 'radial': drawStyleRadial(w, h); break;
-                case 'symmetry': drawStyleSymmetry(w, h); break;
-                case 'nebula': drawStyleNebula(w, h); break;
-            }
-        }
-
-        // --- Standard Visualizer Styles ---
-
-        function drawStyleOriginal(w, h) {
-            clearCanvas(1);
-            const activeBins = Math.floor(analyser.frequencyBinCount * 0.5); 
-            const barSpacing = 2;
-            const maxBarWidth = 12;
-            const numBars = Math.min(Math.floor(w / (maxBarWidth + barSpacing)), activeBins);
-            const barWidth = (w / numBars) - barSpacing;
-            const step = Math.floor(activeBins / numBars);
-
-            let x = 0;
-            for (let i = 0; i < numBars; i++) {
-                let sum = 0;
-                for(let j = 0; j < step; j++) sum += frequencyData[(i * step) + j];
-                const average = sum / step;
-                const barHeight = (average / 255) * (h * 0.7);
-
-                const gradient = ctx.createLinearGradient(0, h, 0, h - barHeight);
-                gradient.addColorStop(0, '#4338ca');
-                gradient.addColorStop(0.5, '#8b5cf6');
-                gradient.addColorStop(1, '#38bdf8');
-
-                ctx.fillStyle = gradient;
-                ctx.beginPath();
-                ctx.roundRect(x, h - barHeight, barWidth, barHeight, [4, 4, 0, 0]);
-                ctx.fill();
-                x += barWidth + barSpacing;
-            }
-        }
-
-        function drawStyleWaveform(w, h) {
-            clearCanvas(0.2); 
-            const bufferLength = analyser.fftSize;
-            
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = '#818cf8';
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#4f46e5';
-            ctx.beginPath();
-
-            const sliceWidth = w * 1.0 / bufferLength;
-            let x = 0;
-            for (let i = 0; i < bufferLength; i++) {
-                const y = (timeDomainData[i] / 128.0) * h / 2;
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-                x += sliceWidth;
-            }
-            ctx.lineTo(w, h / 2);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-        }
-
-        function drawStyleRadial(w, h) {
-            clearCanvas(0.5);
-            const numBars = 120;
-            const step = Math.floor(Math.floor(analyser.frequencyBinCount * 0.4) / numBars);
-            const centerX = w / 2;
-            const centerY = h / 2;
-            const radius = Math.min(w, h) * 0.15;
-
-            for (let i = 0; i < numBars; i++) {
-                let sum = 0;
-                for(let j = 0; j < step; j++) sum += frequencyData[(i * step) + j];
-                const barHeight = ((sum / step) / 255) * (Math.min(w, h) * 0.3);
-                const rads = (i * (Math.PI * 2)) / numBars;
-                
-                ctx.strokeStyle = `hsl(${(i / numBars) * 360}, 80%, 60%)`;
-                ctx.lineWidth = 4;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.moveTo(centerX + Math.cos(rads) * radius, centerY + Math.sin(rads) * radius);
-                ctx.lineTo(centerX + Math.cos(rads) * (radius + barHeight), centerY + Math.sin(rads) * (radius + barHeight));
-                ctx.stroke();
-            }
-            
-            const bassSum = frequencyData.slice(0, 10).reduce((a, b) => a + b, 0) / 10;
-            const pulseRadius = radius + (bassSum / 255) * 20;
-            
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, pulseRadius - 5, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(10, 10, 10, 1)`;
-            ctx.fill();
-            
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, pulseRadius, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${bassSum / 255})`;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        }
-
-        function drawStyleSymmetry(w, h) {
-            clearCanvas(1);
-            const numBars = 64;
-            const step = Math.floor(Math.floor(analyser.frequencyBinCount * 0.5) / numBars);
-            const barWidth = w / (numBars * 2);
-            const centerY = h / 2;
-
-            for (let i = 0; i < numBars; i++) {
-                let sum = 0;
-                for(let j = 0; j < step; j++) sum += frequencyData[(i * step) + j];
-                const average = sum / step;
-                const barHeight = (average / 255) * (h * 0.4);
-
-                ctx.fillStyle = `hsl(${220 + (average / 255) * 100}, 90%, 60%)`;
-                ctx.fillRect((w / 2) + (i * barWidth), centerY - barHeight, barWidth - 1, barHeight * 2);
-                ctx.fillRect((w / 2) - ((i + 1) * barWidth), centerY - barHeight, barWidth - 1, barHeight * 2);
-            }
-        }
-
-        function drawStyleNebula(w, h) {
-            clearCanvas(0.15); 
-            
-            let totalVolume = 0;
-            for (let i = 0; i < analyser.frequencyBinCount; i++) totalVolume += frequencyData[i];
-            const volumeNormalized = (totalVolume / analyser.frequencyBinCount) / 255; 
-
-            let bassVolume = 0;
-            for (let i = 0; i < 10; i++) bassVolume += frequencyData[i];
-            const bassNormalized = (bassVolume / 10) / 255;
-
-            if (bassNormalized > 0.7) {
-                let sparkCount = Math.floor(Math.random() * 3) + 1; 
-                for (let i = 0; i < sparkCount; i++) {
-                    let p = particles[Math.floor(Math.random() * particles.length)];
-                    sparks.push({
-                        x: p.x, y: p.y,
-                        vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20,
-                        life: 1.0, decay: 0.02 + Math.random() * 0.06, size: Math.random() * 2 + 0.5,
-                        color: `hsl(${Math.random() * 50 + 10}, 100%, 75%)`
-                    });
-                }
-            }
-
-            particles.forEach((p, i) => {
-                const freqBin = Math.floor((i / numParticles) * (analyser.frequencyBinCount * 0.5));
-                const freqVal = frequencyData[freqBin] / 255;
-                
-                p.x += p.speedX * (1 + volumeNormalized * 5);
-                p.y += p.speedY * (1 + volumeNormalized * 5);
-                if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
-                if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
-
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size + (freqVal * 15) + (bassNormalized * 5), 0, Math.PI * 2);
-                ctx.fillStyle = p.baseColor.replace('60%)', `${50 + (freqVal * 30)}%)`);
-                ctx.shadowBlur = freqVal * 20;
-                ctx.shadowColor = ctx.fillStyle;
-                ctx.fill();
-            });
-
-            for (let i = sparks.length - 1; i >= 0; i--) {
-                let s = sparks[i];
-                s.x += s.vx; s.y += s.vy; s.life -= s.decay;
-                if (s.life <= 0) { sparks.splice(i, 1); continue; }
-
-                ctx.beginPath();
-                ctx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
-                ctx.fillStyle = s.color;
-                ctx.shadowBlur = 15;
-                ctx.shadowColor = s.color;
-                ctx.globalAlpha = s.life;
-                ctx.fill();
-            }
-            ctx.globalAlpha = 1.0; 
-            ctx.shadowBlur = 0; 
-        }
-
-        // --- Custom Script Loading Mechanics ---
-
-        function injectScript(codeString) {
-            const blob = new Blob([codeString], { type: 'application/javascript' });
-            const url = URL.createObjectURL(blob);
-            const script = document.createElement('script');
-            script.src = url;
-            document.head.appendChild(script);
-        }
-
-        // 3 Built-in Preview Scripts (Stored as strings so they function identically to uploaded files)
-        const PREVIEW_SCRIPTS = {
-            1: `
-                let ripples = [];
-                window.registerVisualizer('plugin-ripples', 'Neon Ripples', (ctx, w, h, freq, time, px, py, isDown) => {
-                    ctx.fillStyle = 'rgba(10,10,10,0.2)';
-                    ctx.fillRect(0, 0, w, h);
-                    
-                    let bass = 0;
-                    for(let i=0; i<10; i++) bass += freq[i];
-                    bass /= 10;
-                    
-                    // Spawn ripples on touch/click
-                    if (isDown && Math.random() > 0.8) {
-                        ripples.push({
-                            x: px, y: py, radius: 0, 
-                            maxRadius: (bass * 2) + 100, 
-                            color: \`hsl(\${bass + 180}, 100%, 60%)\`
-                        });
-                    }
-                    
-                    for(let i=ripples.length-1; i>=0; i--) {
-                        let r = ripples[i];
-                        r.radius += 2 + (bass/50);
-                        
-                        ctx.beginPath();
-                        ctx.arc(r.x, r.y, r.radius, 0, Math.PI*2);
-                        ctx.strokeStyle = r.color;
-                        ctx.globalAlpha = Math.max(0, 1 - (r.radius / r.maxRadius));
-                        ctx.lineWidth = 3 + (bass/50);
-                        ctx.stroke();
-                        
-                        if (r.radius >= r.maxRadius) ripples.splice(i, 1);
-                    }
-                    ctx.globalAlpha = 1; // Reset
-                });
-            `,
-            2: `
-                let swarm = [];
-                window.registerVisualizer('plugin-swarm', 'Freq Swarm', (ctx, w, h, freq, time, px, py, isDown) => {
-                    ctx.fillStyle = 'rgba(10,10,10,0.3)';
-                    ctx.fillRect(0, 0, w, h);
-                    
-                    if(swarm.length === 0) {
-                        for(let i=0; i<150; i++) {
-                            swarm.push({
-                                x: w/2, y: h/2, 
-                                angle: Math.random()*Math.PI*2, 
-                                dist: Math.random()*300 + 50, 
-                                id: i
-                            });
-                        }
-                    }
-                    
-                    let vol = freq.reduce((a,b)=>a+b,0) / freq.length;
-                    
-                    swarm.forEach(p => {
-                        let pFreq = freq[p.id % Math.floor(freq.length/2)]; // Use lower half of freq
-                        p.angle += 0.01 + (pFreq/8000);
-                        
-                        // Pull towards touch/mouse if down, else gently orbit center
-                        let anchorX = isDown ? px : w/2;
-                        let anchorY = isDown ? py : h/2;
-                        
-                        let targetX = anchorX + Math.cos(p.angle) * (p.dist + (vol*2));
-                        let targetY = anchorY + Math.sin(p.angle) * (p.dist + (vol*2));
-                        
-                        p.x += (targetX - p.x) * 0.1;
-                        p.y += (targetY - p.y) * 0.1;
-                        
-                        ctx.beginPath();
-                        ctx.arc(p.x, p.y, (pFreq/40) + 2, 0, Math.PI*2);
-                        ctx.fillStyle = \`hsl(\${pFreq + p.dist}, 80%, 60%)\`;
-                        ctx.fill();
-                    });
-                });
-            `,
-            3: `
-                let pathHistory = [];
-                window.registerVisualizer('plugin-strings', 'Audio Strings', (ctx, w, h, freq, time, px, py, isDown) => {
-                    ctx.fillStyle = 'rgba(10,10,10,0.15)';
-                    ctx.fillRect(0, 0, w, h);
-                    
-                    // Track drawing
-                    if (isDown) {
-                        pathHistory.push({x: px, y: py});
-                        if (pathHistory.length > 80) pathHistory.shift();
-                    } else if (pathHistory.length > 0) {
-                        pathHistory.shift(); // fade out tail slowly when released
-                    }
-                    
-                    if (pathHistory.length < 2) return;
-                    
-                    ctx.beginPath();
-                    ctx.moveTo(pathHistory[0].x, pathHistory[0].y);
-                    
-                    for(let i=1; i<pathHistory.length; i++) {
-                        // Modulate position by waveform
-                        let waveVal = time[i % time.length];
-                        let waveOffset = (waveVal - 128) * (isDown ? 0.8 : 0.2);
-                        
-                        let nx = pathHistory[i].x + waveOffset;
-                        let ny = pathHistory[i].y + waveOffset;
-                        ctx.lineTo(nx, ny);
-                    }
-                    
-                    let vol = freq[10] || 0;
-                    ctx.strokeStyle = \`hsl(\${(Date.now()/15) % 360}, 100%, \${50 + (vol/5)}%)\`;
-                    ctx.lineWidth = (vol/20) + 3;
-                    ctx.lineCap = 'round';
-                    ctx.lineJoin = 'round';
-                    
-                    // Add glow
-                    ctx.shadowBlur = 15;
-                    ctx.shadowColor = ctx.strokeStyle;
-                    
-                    ctx.stroke();
-                    ctx.shadowBlur = 0; // reset
-                });
-            `
-        };
-
-        window.loadBuiltInScript = function(id) {
-            injectScript(PREVIEW_SCRIPTS[id]);
-            closeModal();
-            // Ensure mic starts if they load an interactive script
-            if (!isRecording) toggleMicrophone();
-        };
-
-        // --- Event Listeners ---
-        micBtn.addEventListener('click', toggleMicrophone);
-        
-        styleSelect.addEventListener('change', (e) => {
-            currentStyle = e.target.value;
-            ctx.fillStyle = '#0a0a0a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.lineTo(W, H); ctx.closePath();
+        ctx.fillStyle = `rgba(5,8,11,${0.25 + f * 0.6})`; ctx.fill();
+        ctx.beginPath();
+        row.bands.forEach((v, i) => {
+          const x = (i / (row.bands.length - 1)) * W;
+          const y = baseY - v * H * 0.30 * (0.35 + f * 0.75);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         });
+        ctx.strokeStyle = rgba(state.accent, 0.10 + f * 0.75); ctx.lineWidth = 1 + f * 1.6; ctx.stroke();
+      });
+    }
 
-        openScriptsBtn.addEventListener('click', () => {
-            scriptsModal.classList.add('active');
-        });
 
-        function closeModal() {
-            scriptsModal.classList.remove('active');
+    // 11 â Aurora Curtains
+    function vizAurora(c,t){
+      const bands=getBands(48);
+      for(let layer=0;layer<4;layer++){
+        ctx.beginPath(); ctx.moveTo(0,H);
+        for(let x=0;x<=W;x+=6){
+          const f=x/W; const b=bands[Math.floor(f*47)];
+          const y=H*0.72 - Math.sin(f*5+ t/1400 + layer*1.4)* (30+b*90) - layer*36 - b*H*0.28 + Math.sin(f*11 - t/700)*14;
+          ctx.lineTo(x,y);
         }
+        ctx.lineTo(W,H); ctx.closePath();
+        const g=ctx.createLinearGradient(0,H*0.15,0,H);
+        g.addColorStop(0, rgba(state.accent, 0.02+layer*0.02));
+        g.addColorStop(0.55, rgba(state.accent, 0.10+ (1-layer/4)*0.14));
+        g.addColorStop(1, rgba(state.accent, 0.02));
+        ctx.fillStyle= layer===1 ? g : g; ctx.fill();
+        // top edge glow line
+        ctx.beginPath();
+        for(let x=0;x<=W;x+=6){ const f=x/W; const b=bands[Math.floor(f*47)]; const y=H*0.72 - Math.sin(f*5+ t/1400 + layer*1.4)*(30+b*90) - layer*36 - b*H*0.28 + Math.sin(f*11 - t/700)*14; x===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+        ctx.strokeStyle= layer%2? "rgba(255,255,255,0.35)" : rgba(state.accent,0.55); ctx.lineWidth=1.4; ctx.stroke();
+      }
+    }
+    // 12 â Fireworks
+    const fwRockets=[], fwSparks=[];
+    function vizFireworks(c,t){
+      if(beatPulse>0.62 && fwRockets.length<5 && Math.random()<0.7){
+        fwRockets.push({x:W*(0.15+Math.random()*0.7), y:H+10, vy:-(7+Math.random()*3+bass*3), vx:(Math.random()-0.5)*1.2, target:H*(0.18+Math.random()*0.35), hue:Math.random()});
+      }
+      pointers.forEach(pt=>{ if(Math.random()<0.12) fwSparks.push({x:pt.x,y:pt.y,vx:(Math.random()-0.5)*4,vy:(Math.random()-0.5)*4,life:1,r:2}); });
+      for(let i=fwRockets.length-1;i>=0;i--){ const r=fwRockets[i]; r.y+=r.vy; r.x+=r.vx; r.vy+=0.08;
+        ctx.beginPath(); ctx.arc(r.x,r.y,2.6,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(r.x,r.y); ctx.lineTo(r.x-r.vx*3, r.y+18); ctx.strokeStyle=rgba(state.accent,0.7); ctx.lineWidth=2; ctx.stroke();
+        if(r.y<=r.target || r.vy>-1){ fwRockets.splice(i,1); const n=26+Math.floor(level*30); for(let k=0;k<n;k++){ const a=(k/n)*Math.PI*2, sp=1.2+Math.random()*3.6; fwSparks.push({x:r.x,y:r.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,r:1.4+Math.random()*2, white:k%5===0}); } }
+      }
+      for(let i=fwSparks.length-1;i>=0;i--){ const s=fwSparks[i]; s.x+=s.vx; s.y+=s.vy; s.vy+=0.045; s.vx*=0.985; s.vy*=0.985; s.life-=0.014; if(s.life<=0){fwSparks.splice(i,1);continue;} ctx.beginPath(); ctx.arc(s.x,s.y,s.r*s.life+0.4,0,Math.PI*2); ctx.fillStyle=s.white?`rgba(255,255,255,${s.life})`:rgba(state.accent,s.life*0.95); ctx.fill(); }
+      // ground glow
+      ctx.fillStyle=rgba(state.accent,0.12+ bass*0.15); ctx.fillRect(0,H-3,W,3);
+    }
+    // 13 â Vinyl Orbit
+    let vinylRot=0;
+    function vizVinyl(c,t){
+      vinylRot+=0.003+ bass*0.008;
+      const cx=W/2, cy=H/2, R=Math.min(W,H)*0.36;
+      const bands=getBands(72);
+      // disc
+      ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fillStyle="rgba(8,10,13,0.92)"; ctx.fill(); ctx.strokeStyle="rgba(255,255,255,0.18)"; ctx.lineWidth=1; ctx.stroke();
+      for(let g=1;g<=5;g++){ ctx.beginPath(); ctx.arc(cx,cy,R*g/6.2,0,Math.PI*2); ctx.strokeStyle="rgba(255,255,255,0.07)"; ctx.lineWidth=6; ctx.stroke(); }
+      // spectrum on disc edge
+      for(let i=0;i<72;i++){ const a=vinylRot + (i/72)*Math.PI*2; const v=bands[i]; const r1=R*0.62, r2=r1+v*R*0.32; ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*r1, cy+Math.sin(a)*r1); ctx.lineTo(cx+Math.cos(a)*r2, cy+Math.sin(a)*r2); ctx.strokeStyle=i%6?"rgba(255,255,255,0.55)":rgba(state.accent,0.9); ctx.lineWidth=2.2; ctx.stroke(); }
+      // label
+      ctx.beginPath(); ctx.arc(cx,cy,R*0.30*(1+beatPulse*0.05),0,Math.PI*2); ctx.fillStyle=rgba(state.accent,0.9); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2); ctx.fillStyle="#0a0a0a"; ctx.fill();
+      ctx.save(); ctx.translate(cx,cy); ctx.rotate(vinylRot*0.7); ctx.fillStyle="rgba(255,255,255,0.9)"; ctx.font="600 9px 'IBM Plex Mono', monospace"; ctx.textAlign="center"; ctx.fillText("PULSE â¢ SIDE A",0,-R*0.12); ctx.restore();
+      // highlight arc
+      ctx.beginPath(); ctx.arc(cx,cy,R*0.88, vinylRot, vinylRot+1.1); ctx.strokeStyle="rgba(255,255,255,0.28)"; ctx.lineWidth=10; ctx.stroke();
+    }
+    // 14 â Sound Rain
+    const rainDrops=[];
+    function vizRain(c,t){
+      const cols=Math.max(18, Math.floor(W/22)); const bands=getBands(cols);
+      if(rainDrops.length< cols*3){ for(let i=0;i<cols;i++){ if(Math.random()< bands[i]*0.55+0.04) rainDrops.push({x:(i+0.5)*(W/cols)+(Math.random()-0.5)*8, y:-20, vy:2+ bands[i]*7+ Math.random()*2, len:10+bands[i]*34, b:bands[i]}); } }
+      // faint columns
+      bands.forEach((v,i)=>{ const x=(i+0.5)*(W/cols); ctx.fillStyle=rgba(state.accent, v*0.10); ctx.fillRect(x- W/cols/2+2, H - v*H*0.22, W/cols-4, v*H*0.22); });
+      for(let i=rainDrops.length-1;i>=0;i--){ const d=rainDrops[i]; d.y+=d.vy; d.vy+=0.04; if(d.y>H+24){ rainDrops.splice(i,1); continue; } const g=ctx.createLinearGradient(0,d.y-d.len,0,d.y); g.addColorStop(0,"rgba(255,255,255,0)"); g.addColorStop(1, d.b>0.55?"#ffffff":rgba(state.accent,0.85)); ctx.strokeStyle=g; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(d.x,d.y-d.len); ctx.lineTo(d.x,d.y); ctx.stroke(); ctx.beginPath(); ctx.arc(d.x,d.y,1.8,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); }
+      pointers.forEach(pt=>{ for(let k=0;k<2;k++) rainDrops.push({x:pt.x+(Math.random()-0.5)*30,y:pt.y,vy:2+Math.random()*3,len:16,b:0.8}); });
+    }
+    // 15 â Mirror Bars (Symmetry Wave)
+    function vizMirror(c,t){
+      const n=Math.max(24, Math.floor(W/16)); const bands=getBands(n); const midY=H/2; const bw=W/n;
+      bands.forEach((v,i)=>{ const h=Math.max(2, v*H*0.42); const x=i*bw+bw*0.18, w=bw*0.64;
+        ctx.fillStyle=rgba(state.accent,0.85); ctx.beginPath(); ctx.roundRect(x, midY-h, w, h, [w/2,w/2,0,0]); ctx.fill();
+        ctx.fillStyle=rgba(state.accent,0.38); ctx.beginPath(); ctx.roundRect(x, midY, w, h, [0,0,w/2,w/2]); ctx.fill();
+        if(i%4===0){ ctx.fillStyle="rgba(255,255,255,0.75)"; ctx.fillRect(x, midY-h-4, w, 2); ctx.fillRect(x, midY+h+2, w, 2); }
+      });
+      ctx.fillStyle="rgba(255,255,255,0.55)"; ctx.fillRect(0,midY-0.75,W,1.5);
+      // centre waveform overlay
+      wavePath(H*0.12, 0.5, t/800); ctx.strokeStyle="rgba(255,255,255,0.65)"; ctx.lineWidth=1.6; ctx.stroke();
+    }
 
-        closeModalBtn.addEventListener('click', closeModal);
-        scriptsModal.addEventListener('click', (e) => {
-            if (e.target === scriptsModal) closeModal();
-        });
+    const VIZ = {
+      bars:     { name: "Spectrum Bars", desc: "Classic frequency columns with falling peaks", fn: vizBars,
+                  icon: '<svg viewBox="0 0 48 26" fill="currentColor"><rect x="2" y="12" width="6" height="12" rx="2"/><rect x="12" y="5" width="6" height="19" rx="2"/><rect x="22" y="9" width="6" height="15" rx="2"/><rect x="32" y="2" width="6" height="22" rx="2"/><rect x="42" y="14" width="5" height="10" rx="2"/></svg>' },
+      wave:     { name: "Waveform Ribbon", desc: "Layered oscilloscope lines with a filled underglow", fn: vizWave,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 13 Q9 3 16 13 T30 13 T44 13"/></svg>' },
+      halo:     { name: "Radial Halo", desc: "Circular spectrum ring around a pulsing core", fn: vizHalo,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="24" cy="13" r="5"/><path d="M24 1v4M24 21v4M12 13H8M40 13h-4M16 5l2.5 3M32 5l-2.5 3M16 21l2.5-3M32 21l-2.5-3"/></svg>' },
+      water:    { name: "Water Chamber", desc: "A liquid tank that sloshes with the bass â splash it with your finger", fn: vizWater,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 4v18M42 4v18M6 22h36"/><path d="M6 11q6-4 12 0t12 0 12 0" /></svg>' },
+      bloom:    { name: "Particle Bloom", desc: "Particles orbit and burst outward on every beat", fn: vizParticles,
+                  icon: '<svg viewBox="0 0 48 26" fill="currentColor"><circle cx="24" cy="13" r="3"/><circle cx="10" cy="6" r="1.8"/><circle cx="38" cy="5" r="1.8"/><circle cx="7" cy="19" r="1.8"/><circle cx="41" cy="20" r="1.8"/><circle cx="17" cy="21" r="1.4"/><circle cx="33" cy="12" r="1.4"/></svg>' },
+      kaleido:  { name: "Kaleidoscope", desc: "Mirrored rotating wedges of color and waveform", fn: vizKaleido,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="13" r="10"/><path d="M24 3v20M14 13h20M17 6l14 14M31 6L17 20"/></svg>' },
+      matrix:   { name: "LED Matrix", desc: "A wall of dots that light up with the spectrum", fn: vizMatrix,
+                  icon: '<svg viewBox="0 0 48 26" fill="currentColor"><circle cx="6" cy="20" r="2.4"/><circle cx="15" cy="12" r="2.4"/><circle cx="24" cy="5" r="2.4"/><circle cx="33" cy="15" r="2.4"/><circle cx="42" cy="9" r="2.4"/><circle cx="6" cy="9" r="1.2" opacity=".4"/><circle cx="42" cy="20" r="1.2" opacity=".4"/></svg>' },
+      spiral:   { name: "Spiral Galaxy", desc: "Three swirling arms driven by the high end", fn: vizSpiral,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 13c0-3 5-3 5 1 0 5-8 6-11 2-4-5 0-13 7-13 9 0 14 9 11 16"/></svg>' },
+      rings:    { name: "Pulse Rings", desc: "Concentric rings that expand outward on beats", fn: vizRings,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="13" r="3.4"/><circle cx="24" cy="13" r="7.5" opacity=".65"/><circle cx="24" cy="13" r="11.5" opacity=".35"/></svg>' },
+      terrain:  { name: "Terrain", desc: "Rolling spectrum ridgelines scrolling toward you", fn: vizTerrain,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20l9-8 7 5 8-11 8 8 6-4 6 6"/></svg>' },
+      aurora:   { name: "Aurora Curtains", desc: "Flowing spectral curtains", fn: vizAurora,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 22V8q6-5 11 0t11 0 11 0 7-2v16"/></svg>' },
+      fireworks:{ name: "Fireworks", desc: "Beat-launched bursts", fn: vizFireworks,
+                  icon: '<svg viewBox="0 0 48 26" fill="currentColor"><circle cx="24" cy="11" r="2.4"/><circle cx="14" cy="6" r="1.6"/><circle cx="34" cy="6" r="1.6"/><circle cx="10" cy="14" r="1.6"/><circle cx="38" cy="14" r="1.6"/><path d="M24 18v6" stroke="currentColor" stroke-width="2"/></svg>' },
+      vinyl:    { name: "Vinyl Orbit", desc: "Rotating record spectrum", fn: vizVinyl,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="13" r="10"/><circle cx="24" cy="13" r="3.5"/></svg>' },
+      rain:     { name: "Sound Rain", desc: "Frequency rain falling", fn: vizRain,
+                  icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 3v10M20 3v14M30 3v8M40 3v12"/></svg>' },
+      mirror:   { name: "Mirror Bars", desc: "Mirrored horizontal spectrum", fn: vizMirror,
+                  icon: '<svg viewBox="0 0 48 26" fill="currentColor"><rect x="4" y="4" width="5" height="7" rx="1"/><rect x="13" y="2" width="5" height="9" rx="1"/><rect x="22" y="5" width="5" height="6" rx="1"/><rect x="31" y="3" width="5" height="8" rx="1"/><rect x="40" y="6" width="5" height="5" rx="1"/><rect x="4" y="15" width="5" height="7" rx="1" opacity=".45"/><rect x="13" y="15" width="5" height="9" rx="1" opacity=".45"/><rect x="22" y="15" width="5" height="6" rx="1" opacity=".45"/><rect x="31" y="15" width="5" height="8" rx="1" opacity=".45"/><rect x="40" y="15" width="5" height="5" rx="1" opacity=".45"/></svg>' },
+    };
+    const customViz = {};
 
-        // Handle Custom JS File Uploads
-        scriptUpload.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                injectScript(ev.target.result);
-                closeModal();
-                // Reset file input so the same file can be uploaded again if edited
-                scriptUpload.value = ''; 
-            };
-            reader.readAsText(file);
-        });
+    /* ---------------- render loop ---------------- */
+    let firstFrame = true;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      analyze(now);
+      if (firstFrame || state.trail === 0) { ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, W, H); firstFrame = false; }
+      else fadeStage();
+      bgGlow();
+      const entry = VIZ[state.mode] || customViz[state.mode];
+      const drawCtx = { ctx, w: W, h: H, bands: getBands(64), wave: timeData, bass, mid, treble, level, beat: beatPulse, accent: state.accent, t: now, pointers, state };
+      try {
+        if (entry) (entry.fn || entry)(drawCtx, now);
+        else vizBars(drawCtx, now);
+      } catch (e) { /* a broken user visualizer shouldn't kill the loop */ }
+      for (let i = pointers.length - 1; i >= 0; i--) { pointers[i].life -= 0.03; pointers[i].x += pointers[i].vx * 0.4; pointers[i].y += pointers[i].vy * 0.4; pointers[i].vx *= 0.9; pointers[i].vy *= 0.9; if (pointers[i].life <= 0) pointers.splice(i, 1); }
+    }
 
-        // Start
-        window.addEventListener('load', initCanvas);
+    /* ---------------- UI helpers ---------------- */
+    let toastTimer = null;
+    function toast(msg, ms) {
+      const el = $("toast"); el.textContent = msg; el.classList.add("on");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), ms || 2600);
+    }
+    function paintRange(input, val) {
+      const min = parseFloat(input.min), max = parseFloat(input.max);
+      const v = val !== undefined ? val : parseFloat(input.value);
+      input.style.setProperty("--fill", ((v - min) / (max - min)) * 100 + "%");
+    }
+    document.querySelectorAll('input[type="range"]').forEach(r => {
+      paintRange(r);
+      r.addEventListener("input", () => paintRange(r));
+    });
+    function bindSwitch(id, initial, fn) {
+      const el = $(id);
+      el.setAttribute("aria-pressed", String(initial));
+      el.addEventListener("click", () => {
+        const on = el.getAttribute("aria-pressed") !== "true";
+        el.setAttribute("aria-pressed", String(on)); fn(on);
+      });
+      return (v) => el.setAttribute("aria-pressed", String(v));
+    }
 
+    /* ---------------- panel & tabs ---------------- */
+    const panel = $("panel");
+    let panelOpen = false, activePane = "viz";
+    function showPane(name) {
+      activePane = name;
+      document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
+      document.querySelectorAll(".tabbtn[data-pane]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pane === name)));
+      openDock(false);
+      if (!panelOpen) { panelOpen = true; panel.classList.remove("hidden"); }
+    }
+    function closePanel(){ panelOpen=false; panel.classList.add("hidden"); }
+    document.querySelectorAll(".tabbtn[data-pane]").forEach(b => b.addEventListener("click", () => showPane(b.dataset.pane)));
+    $("panelHide").addEventListener("click", closePanel);
+    $("btnMenu").addEventListener("click", () => { if(panelOpen) closePanel(); else showPane(activePane); });
+
+    /* ---------------- visualizer grid ---------------- */
+    function buildVizGrid() {
+      const grid = $("vizGrid"); grid.innerHTML = "";
+      const add = (id, entry) => {
+        const b = document.createElement("button");
+        b.className = "vizcard"; b.dataset.mode = id;
+        b.setAttribute("aria-pressed", String(state.mode === id));
+        b.innerHTML = entry.icon + "<span>" + entry.name + "</span><small>" + entry.desc + "</small>";
+        b.addEventListener("click", () => setMode(id));
+        grid.appendChild(b);
+      };
+      Object.entries(VIZ).forEach(([id, e]) => add(id, e));
+      Object.entries(customViz).forEach(([id, e]) => add(id, e));
+    }
+    function setMode(id) {
+      if (!VIZ[id] && !customViz[id]) return;
+      state.mode = id;
+      const entry = VIZ[id] || customViz[id];
+      $("modeTag").textContent = entry.name;
+      document.querySelectorAll(".vizcard").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.mode === id)));
+      ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, W, H);
+      if (id === "water") waterInit();
+    }
+
+    /* ---------------- EQ UI ---------------- */
+    const eqWrap = $("eqWrap");
+    EQ_FREQS.forEach((f, i) => {
+      const d = document.createElement("div"); d.className = "eqband";
+      d.innerHTML = '<span class="db" id="eqDb' + i + '">0 dB</span>' +
+        '<input type="range" min="-12" max="12" step="0.5" value="0" aria-label="EQ band ' + f + ' Hz" id="eqSl' + i + '">' +
+        '<span class="fq">' + (f >= 1000 ? f / 1000 + "k" : f) + '</span>';
+      eqWrap.appendChild(d);
+    });
+    function syncEqUI() { EQ_FREQS.forEach((_, i) => { $("eqSl" + i).value = eqGains[i]; $("eqDb" + i).textContent = (eqGains[i] > 0 ? "+" : "") + eqGains[i] + " dB"; }); }
+    EQ_FREQS.forEach((_, i) => $("eqSl" + i).addEventListener("input", (e) => {
+      ensureAudio(); setEQBand(i, parseFloat(e.target.value));
+      $("eqDb" + i).textContent = (eqGains[i] > 0 ? "+" : "") + eqGains[i] + " dB";
+      $("eqPreset").value = "custom";
+    }));
+    $("eqPreset").addEventListener("change", (e) => {
+      const p = EQ_PRESETS[e.target.value]; if (!p) return;
+      ensureAudio(); p.forEach((db, i) => setEQBand(i, db)); syncEqUI();
+      toast("EQ preset: " + e.target.selectedOptions[0].text);
+    });
+    $("eqReset").addEventListener("click", () => { ensureAudio(); EQ_FREQS.forEach((_, i) => setEQBand(i, 0)); syncEqUI(); $("eqPreset").value = "flat"; });
+    bindSwitch("eqOn", true, (on) => { state.eqOn = on; ensureAudio(); applyEQEnabled(); });
+
+    /* ---------------- settings UI ---------------- */
+    $("setSens").addEventListener("input", (e) => { state.sensitivity = parseFloat(e.target.value); $("sensVal").textContent = state.sensitivity.toFixed(2).replace(/0$/, "") + "Ã"; });
+    $("setSmooth").addEventListener("input", (e) => { state.smoothing = parseFloat(e.target.value); $("smoothVal").textContent = state.smoothing.toFixed(2); if (analyser) analyser.smoothingTimeConstant = state.smoothing; });
+    $("setTrail").addEventListener("input", (e) => { state.trail = parseFloat(e.target.value); $("trailVal").textContent = Math.round(state.trail * 100) + "%"; });
+    $("setFft").addEventListener("change", (e) => { state.fft = parseInt(e.target.value); if (analyser) { analyser.fftSize = state.fft; freqData = new Uint8Array(analyser.frequencyBinCount); timeData = new Uint8Array(analyser.fftSize); } toast("FFT size " + state.fft); });
+    const ACCENTS = ["#ff4d5e", "#ff8a3d", "#ffc93d", "#3ddc84", "#2dd4bf", "#38bdf8", "#818cf8", "#e879f9", "#f4f6f8"];
+    const WATERS = ["#1e9be0", "#0fb5a8", "#38b24a", "#7c5cd6", "#e05a9b", "#e07b1e", "#3d4b57"];
+    function swatchRow(el, colors, current, fn) {
+      el.innerHTML = "";
+      colors.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "swatch"; b.style.background = c; b.title = c;
+        b.setAttribute("aria-pressed", String(current === c)); b.setAttribute("aria-label", "Color " + c);
+        b.addEventListener("click", () => fn(c));
+        el.appendChild(b);
+      });
+    }
+    function setAccent(c) { state.accent = c; document.documentElement.style.setProperty("--accent", c); $("accentCustom").value = c; swatchRow($("accentSwatches"), ACCENTS, c, setAccent); }
+    function setWater(c) { state.waterColor = c; $("waterColor").value = c; swatchRow($("waterSwatches"), WATERS, c, setWater); }
+    $("accentCustom").addEventListener("input", (e) => setAccent(e.target.value));
+    $("waterColor").addEventListener("input", (e) => setWater(e.target.value));
+    swatchRow($("accentSwatches"), ACCENTS, state.accent, setAccent);
+    swatchRow($("waterSwatches"), WATERS, state.waterColor, setWater);
+    bindSwitch("setBeatFlash", true, (on) => state.beatFlash = on);
+    bindSwitch("setMonitor", false, (on) => { state.monitor = on; ensureAudio(); applyMonitor(); if (on && state.source !== "mic") toast("Monitor only applies while the mic source is live"); });
+    bindSwitch("setTouch", true, (on) => state.touch = on);
+
+    /* ---------------- sources & transport ---------------- */
+    $("srcMic").addEventListener("click", () => setSource("mic"));
+    $("srcFile").addEventListener("click", () => setSource("file"));
+    $("srcDemo").addEventListener("click", () => setSource("demo"));
+    $("btnPlay").addEventListener("click", () => {
+      ensureAudio();
+      if (state.source === "file") {
+        if (!playlist.length) { $("fileInput").click(); return; }
+        if (curIndex < 0) loadTrack(0, true);
+        else audioEl.paused ? audioEl.play() : audioEl.pause();
+      } else if (state.source === "demo") {
+        if (demo.on) { demoStop(); setPlayingUI(false); } else { demoStart(); setPlayingUI(true); }
+      } else if (state.source === "mic") {
+        if (micIsLive()) toast("Microphone is live â the visualizer is hearing you now");
+        else setSource("mic"); // stream died or never started â re-request it from this tap
+      }
+    });
+    $("btnPrev").addEventListener("click", () => { if (state.source === "file") stepTrack(-1); });
+    $("btnNext").addEventListener("click", () => { if (state.source === "file") stepTrack(1); });
+    bindSwitch("btnShuffle", false, (on) => shuffle = on);
+    bindSwitch("btnRepeat", false, (on) => repeat = on);
+    $("seek").addEventListener("input", (e) => { if (audioEl.duration) { audioEl.currentTime = (parseFloat(e.target.value) / 1000) * audioEl.duration; $("tCur").textContent = fmtTime(audioEl.currentTime); } });
+    $("vol").addEventListener("input", (e) => { state.volume = parseFloat(e.target.value); if (master) master.gain.setTargetAtTime(state.volume, AC.currentTime, 0.02); });
+    function openDock(open) { if(open) closePanel(); $("dock").classList.toggle("hidden", !open); $("dock").classList.toggle("open", open); document.body.classList.toggle("dock-open", open); $("btnExpand").setAttribute("aria-expanded", String(open)); }
+    $("btnExpand").addEventListener("click", () => openDock($("dock").classList.contains("hidden")));
+    $("btnAddFiles").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+
+    /* drag & drop */
+    let dragDepth = 0;
+    window.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; $("dropVeil").classList.add("on"); });
+    window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("dropVeil").classList.remove("on"); } });
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => { e.preventDefault(); dragDepth = 0; $("dropVeil").classList.remove("on"); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+    /* unlock audio on first gesture anywhere (autoplay policy) */
+    window.addEventListener("pointerdown", function unlock() {
+      ensureAudio();
+      if (state.source === "demo" && !demo.on) { demoStart(); setPlayingUI(true); }
+      window.removeEventListener("pointerdown", unlock);
+    });
+
+    /* ---------------- user scripts ---------------- */
+    const loadedScripts = [];
+    window.addEventListener("error", (e) => {
+      if (loadedScripts.length) $("scriptStatus").textContent = "Script message: " + (e.message || "error");
+    });
+    function runScript(code, name) {
+      if (!code.trim()) { $("scriptStatus").textContent = "Nothing to run â paste some code first."; return; }
+      const blob = new Blob([code + "\n//# sourceURL=" + name], { type: "text/javascript" });
+      const url = URL.createObjectURL(blob);
+      const s = document.createElement("script");
+      s.src = url;
+      s.onload = () => { $("scriptStatus").textContent = "Loaded: " + name; toast("Script loaded: " + name); URL.revokeObjectURL(url); };
+      s.onerror = () => { $("scriptStatus").textContent = "Failed to load: " + name; URL.revokeObjectURL(url); };
+      loadedScripts.push(name);
+      const item = document.createElement("div");
+      item.className = "scriptitem";
+      item.innerHTML = "<span style='flex:1'></span><span style='color:var(--accent)'>active</span>";
+      item.querySelector("span").textContent = name;
+      $("scriptList").appendChild(item);
+      document.body.appendChild(s);
+    }
+    $("scriptRun").addEventListener("click", () => runScript($("scriptCode").value, $("scriptName").value.trim() || "inline-script.js"));
+    $("scriptUploadBtn").addEventListener("click", () => $("scriptInput").click());
+    $("scriptInput").addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { $("scriptName").value = f.name; $("scriptCode").value = r.result; runScript(r.result, f.name); };
+      r.readAsText(f); e.target.value = "";
+    });
+    $("scriptExample").addEventListener("click", () => {
+      $("scriptName").value = "orbit-rings.js";
+      $("scriptCode").value =
+`// Orbit Rings â a custom visualizer added by a user script.
+PULSE.registerVisualizer("orbit", "Orbit Rings", (c) => {
+  const { ctx, w, h, bands, beat, accent, t } = c;
+  const cx = w / 2, cy = h / 2;
+  for (let ring = 0; ring < 5; ring++) {
+    const R = 40 + ring * 34 + beat * 10;
+    for (let i = 0; i < 42; i++) {
+      const a = (i / 42) * Math.PI * 2 + t / (1400 + ring * 300) * (ring % 2 ? -1 : 1);
+      const v = bands[Math.floor((i / 42) * bands.length)];
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 1.5 + v * 5, 0, Math.PI * 2);
+      ctx.fillStyle = i % 6 ? accent : "#ffffff";
+      ctx.globalAlpha = 0.25 + v * 0.75;
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+});
+PULSE.setVisualizer("orbit");
+PULSE.toast("Orbit Rings visualizer added");`;
+      $("scriptStatus").textContent = "Example loaded â press Run script.";
+    });
+
+    /* ---------------- public API for scripts ---------------- */
+    window.PULSE = {
+      version: "1.0.0",
+      state,
+      canvas, ctx,
+      get audio() { return { ctx: AC, analyser, setEQ: (i, db) => { ensureAudio(); setEQBand(i, clamp(db, -12, 12)); syncEqUI(); } }; },
+      getBands: (n) => getBands(n || 64),
+      getWave: () => timeData,
+      onBeat: (fn) => beatCbs.push(fn),
+      setVisualizer: (id) => setMode(id),
+      setSource: (s) => setSource(s),
+      toast,
+      registerVisualizer: (id, name, fn) => {
+        customViz[id] = { name, desc: "Added by a user script", fn, icon: '<svg viewBox="0 0 48 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6l-5 7 5 7M40 6l5 7-5 7"/></svg>' };
+        buildVizGrid();
+        toast("Visualizer added: " + name);
+      },
+    };
+
+    /* ---------------- init ---------------- */
+    buildVizGrid();
+    renderPlaylist();
+    syncEqUI();
+    resize();
+    requestAnimationFrame(frame);
     </script>
-</body>
+  </body>
 </html>
